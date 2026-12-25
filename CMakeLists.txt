@@ -3,7 +3,10 @@ project(Resonance VERSION 0.1.0 LANGUAGES CXX)
 
 include(CTest)
 
-add_library(resonance_core STATIC core/runtime.cpp)
+add_library(resonance_core STATIC
+    core/runtime.cpp
+    core/wav.cpp
+)
 target_include_directories(resonance_core PUBLIC include)
 target_compile_features(resonance_core PUBLIC cxx_std_20)
 set_target_properties(resonance_core PROPERTIES CXX_EXTENSIONS OFF)
@@ -28,6 +31,13 @@ if(BUILD_TESTING)
     target_link_libraries(runtime_test PRIVATE resonance_core)
     resonance_warnings(runtime_test)
     add_test(NAME runtime COMMAND runtime_test)
+
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+    add_executable(wav_test tests/wav_test.cpp)
+    target_link_libraries(wav_test PRIVATE resonance_core)
+    resonance_warnings(wav_test)
+    add_test(NAME wav COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/wav_test.py"
+        $<TARGET_FILE:wav_test>)
 
     function(add_cli_test name argument exit_code output error)
         add_test(NAME "${name}" COMMAND "${CMAKE_COMMAND}"
