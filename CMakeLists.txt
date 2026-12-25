@@ -97,7 +97,13 @@ if(BUILD_TESTING)
             $<TARGET_FILE:resonance>
             "${whisper_cpp_SOURCE_DIR}/samples/jfk.wav"
             "${RESONANCE_TEST_MODEL}")
-        set_tests_properties(offline_transcription PROPERTIES TIMEOUT 120)
+        add_test(NAME custom_features_transcription COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/tests/offline_transcribe.py"
+            $<TARGET_FILE:resonance>
+            "${whisper_cpp_SOURCE_DIR}/samples/jfk.wav"
+            "${RESONANCE_TEST_MODEL}"
+            --custom)
+        set_tests_properties(offline_transcription custom_features_transcription PROPERTIES TIMEOUT 120)
     endif()
 
     function(add_cli_test name argument exit_code output error)
@@ -120,7 +126,7 @@ if(BUILD_TESTING)
                         "\n       resonance inspect RECORDING.wav --spectrogram [--bands 80|128]")
     if(RESONANCE_WHISPER)
         string(APPEND usage "\n       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]"
-                            "\n                            [--threads N] [--output text|json]")
+                            "\n                            [--threads N] [--output text|json] [--features backend|custom]")
     endif()
     add_cli_test(cli_help --help 0 "${usage}" "")
     add_cli_test(cli_default "" 0 "${usage}" "")

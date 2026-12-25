@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
                      "       resonance inspect RECORDING.wav --spectrogram [--bands 80|128]\n";
 #ifdef RESONANCE_HAS_WHISPER
         std::cout << "       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]\n"
-                     "                            [--threads N] [--output text|json]\n";
+                     "                            [--threads N] [--output text|json] [--features backend|custom]\n";
 #endif
         return 0;
     }

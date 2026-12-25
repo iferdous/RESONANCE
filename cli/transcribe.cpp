@@ -1,4 +1,5 @@
 #include "transcribe.hpp"
+#include "resonance/dsp.hpp"
 #include "resonance/runtime.hpp"
 #include "resonance/wav.hpp"
 #include "resonance/whisper_backend.hpp"
@@ -79,6 +80,11 @@ TranscriptionConfig parse_options(std::span<char*> options) {
                 throw Error(ErrorCode::usage, "output must be text or json");
             }
             config.output = value == "json" ? OutputFormat::json : OutputFormat::text;
+        } else if (key == "--features") {
+            if (value != "backend" && value != "custom") {
+                throw Error(ErrorCode::usage, "features must be backend or custom");
+            }
+            config.custom_features = value == "custom";
         } else {
             throw Error(ErrorCode::usage, "unknown transcription option. Run resonance --help.");
         }
@@ -97,14 +103,28 @@ int transcribe(std::span<char*> args) {
     }
     const auto config = parse_options(args.subspan(1));
     const auto audio = read_wav(args.front());
+    const auto source_frames = audio.interleaved.size() / audio.format.channels;
+    if (config.custom_features &&
+        source_frames > audio.format.sample_rate * WhisperFeatures::max_seconds) {
+        throw Error(ErrorCode::audio, "custom features accept up to 60 seconds of audio");
+    }
+
+    std::span<const float> samples = audio.interleaved;
+    std::vector<float> resampled;
     if (audio.format.channels != 1 || audio.format.sample_rate != model_sample_rate) {
-        throw Error(ErrorCode::audio, "baseline requires mono 16 kHz PCM WAV");
+        if (!config.custom_features) {
+            throw Error(ErrorCode::audio, "baseline requires mono 16 kHz PCM WAV");
+        }
+        PcmPreprocessor preprocessor(audio.format);
+        preprocessor.append({samples, 0, {}}, resampled);
+        preprocessor.finish(resampled);
+        samples = resampled;
     }
 
     const auto load_started = Clock::now();
     WhisperBackend backend(config);
     const auto inference_started = Clock::now();
-    const auto segments = backend.transcribe(audio.interleaved);
+    const auto segments = backend.transcribe(samples);
     const auto inference_seconds = seconds(Clock::now() - inference_started);
     if (config.output == OutputFormat::text) {
         for (const auto& segment : segments) {
@@ -114,7 +134,7 @@ int transcribe(std::span<char*> args) {
         return 0;
     }
 
-    const auto audio_seconds = static_cast<double>(audio.interleaved.size()) / model_sample_rate;
+    const auto audio_seconds = static_cast<double>(samples.size()) / model_sample_rate;
     std::cout << std::setprecision(10) << "{\"backend\":\"whisper.cpp-cpu\",\"backend_version\":";
     json_string(std::cout, backend.version());
     std::cout << ",\"model_filename\":";
@@ -122,6 +142,7 @@ int transcribe(std::span<char*> args) {
     std::cout << ",\"model_type\":";
     json_string(std::cout, backend.model_type());
     std::cout << ",\"weight_format\":" << backend.weight_format()
+              << ",\"features\":\"" << (config.custom_features ? "custom" : "backend") << '"'
               << ",\"threads\":" << config.threads
               << ",\"audio_seconds\":" << audio_seconds
               << ",\"model_load_seconds\":" << seconds(inference_started - load_started)

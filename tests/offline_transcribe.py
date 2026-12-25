@@ -1,5 +1,6 @@
 """Smoke-test the real CPU CLI with a locally installed English Whisper model."""
 
+import argparse
 import json
 import math
 from pathlib import Path
@@ -27,11 +28,12 @@ def run(arguments, exit_code=0):
     return result.stdout
 
 
-def verify_transcript(binary, fixture, model):
-    command = [binary, "transcribe", fixture, "--model", model, "--threads", "4"]
+def verify_transcript(binary, fixture, model, feature_mode):
+    command = [binary, "transcribe", fixture, "--model", model, "--threads", "4",
+               "--features", feature_mode]
     result = json.loads(run([*command, "--output", "json"]))
     assert result["backend"] == "whisper.cpp-cpu", result
-    assert result["backend_version"] == "1.9.6", result
+    assert result["backend_version"] == "1.9.6" and result["features"] == feature_mode, result
     assert result["model_filename"] == model.name and result["threads"] == 4, result
     assert result["audio_seconds"] == 11, result
     assert result["model_load_seconds"] > 0 and result["inference_seconds"] > 0, result
@@ -74,11 +76,45 @@ def verify_errors(binary, fixture):
         run([binary, "transcribe", fixture, "--model", invalid_model], exit_code=4)
 
 
+def verify_native_format(binary, fixture, model):
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "speech 48k stereo.wav"
+        short = Path(directory) / "short.wav"
+        with wave.open(str(fixture), "rb") as source:
+            pcm = source.readframes(source.getnframes())
+
+        # Repeat each mono sample across both channels and three input frames.
+        # The resulting 48 kHz recording has the original duration and speech.
+        stereo = b"".join(pcm[i:i + 2] * 6 for i in range(0, len(pcm), 2))
+        with wave.open(str(path), "wb") as output:
+            output.setparams((2, 2, 48_000, 0, "NONE", "not compressed"))
+            output.writeframes(stereo)
+        verify_transcript(binary, path, model, "custom")
+
+        with wave.open(str(short), "wb") as output:
+            output.setparams((1, 2, 16_000, 0, "NONE", "not compressed"))
+            output.writeframes(b"\0" * 1600)
+        result = json.loads(run([binary, "transcribe", short, "--model", model,
+                                 "--features", "custom", "--output", "json"]))
+        assert result["features"] == "custom" and result["segments"] == [], result
+
+
 def main():
-    binary, fixture, model = map(Path, sys.argv[1:])
-    verify_transcript(binary, fixture, model)
-    verify_errors(binary, fixture)
-    print(f"CPU transcription, timestamped text and JSON, and error handling passed for {model.name}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("fixture", type=Path)
+    parser.add_argument("model", type=Path)
+    parser.add_argument("--custom", action="store_true")
+    args = parser.parse_args()
+
+    if args.custom:
+        verify_transcript(args.binary, args.fixture, args.model, "custom")
+        verify_native_format(args.binary, args.fixture, args.model)
+        print(f"Custom Log-Mel transcription passed on mono and 48 kHz stereo for {args.model.name}")
+    else:
+        verify_transcript(args.binary, args.fixture, args.model, "backend")
+        verify_errors(args.binary, args.fixture)
+        print(f"CPU transcription, timestamped text and JSON, and error handling passed for {args.model.name}")
 
 
 if __name__ == "__main__":

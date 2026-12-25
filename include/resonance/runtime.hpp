@@ -33,6 +33,7 @@ struct TranscriptionConfig {
     std::filesystem::path model_path{"models/ggml-tiny.en.bin"};
     std::uint32_t threads{4};
     OutputFormat output{OutputFormat::text};
+    bool custom_features{false};
     void validate() const;
 };
 

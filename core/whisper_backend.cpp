@@ -1,4 +1,5 @@
 #include "resonance/whisper_backend.hpp"
+#include "resonance/dsp.hpp"
 
 #include <whisper.h>
 
@@ -7,6 +8,7 @@
 #include <cstdio>
 #include <limits>
 #include <mutex>
+#include <optional>
 
 namespace resonance {
 namespace {
@@ -36,6 +38,7 @@ struct WhisperBackend::Context {
     explicit Context(whisper_context* handle) : value(handle) {}
     ~Context() { whisper_free(value); }
     whisper_context* value;
+    std::optional<WhisperFeatures> features;
 };
 
 WhisperBackend::WhisperBackend(const TranscriptionConfig& config)
@@ -53,6 +56,9 @@ WhisperBackend::WhisperBackend(const TranscriptionConfig& config)
     }
     context_ = std::make_unique<Context>(handle.get());
     handle.release();
+    if (config.custom_features) {
+        context_->features.emplace(static_cast<std::size_t>(whisper_model_n_mels(context_->value)));
+    }
 }
 
 WhisperBackend::~WhisperBackend() = default;
@@ -80,7 +86,23 @@ std::vector<TranscriptSegment> WhisperBackend::transcribe(
     params.initial_prompt = prompt_text.empty() ? nullptr : prompt_text.c_str();
     params.abort_callback = abort_inference;
     params.abort_callback_user_data = const_cast<std::atomic_bool*>(cancellation);
-    const int status = whisper_full(context_->value, params, mono.data(), static_cast<int>(mono.size()));
+    const auto duration_ms = static_cast<std::int64_t>(mono.size() * 1'000ULL / model_sample_rate);
+    const float* samples = mono.data();
+    auto sample_count = static_cast<int>(mono.size());
+    if (context_->features) {
+        if (duration_ms < 100) {
+            return {}; // Whisper requires at least ten 10 ms frames for decoding.
+        }
+        auto mel = context_->features->extract(mono);
+        if (whisper_set_mel(context_->value, mel.values.data(), static_cast<int>(mel.frames),
+                            static_cast<int>(mel.bands)) != 0) {
+            throw Error(ErrorCode::inference, "could not pass custom Log-Mel input to Whisper");
+        }
+        params.duration_ms = static_cast<int>(duration_ms);
+        samples = nullptr;
+        sample_count = 0;
+    }
+    const int status = whisper_full(context_->value, params, samples, sample_count);
     if (cancelled(cancellation)) {
         throw Error(ErrorCode::cancelled, "inference cancelled");
     }
@@ -88,7 +110,6 @@ std::vector<TranscriptSegment> WhisperBackend::transcribe(
         throw Error(ErrorCode::inference, "Whisper decoding failed");
     }
 
-    const auto duration_ms = static_cast<std::int64_t>(mono.size() * 1'000ULL / model_sample_rate);
     std::vector<TranscriptSegment> segments;
     const int count = whisper_full_n_segments(context_->value);
     for (int i = 0; i < count; ++i) {
