@@ -9,6 +9,7 @@ set(RESONANCE_TEST_MODEL "" CACHE FILEPATH "Optional tiny.en or base.en weights 
 add_library(resonance_core STATIC
     core/runtime.cpp
     core/audio_sources.cpp
+    core/dsp.cpp
     core/wav.cpp
 )
 target_include_directories(resonance_core PUBLIC include)
@@ -69,6 +70,11 @@ if(BUILD_TESTING)
     resonance_warnings(audio_sources_test)
     add_test(NAME audio_buffer COMMAND audio_sources_test)
     set_tests_properties(audio_buffer PROPERTIES TIMEOUT 15)
+
+    add_executable(dsp_resample_test tests/dsp_resample.cpp)
+    target_link_libraries(dsp_resample_test PRIVATE resonance_core)
+    resonance_warnings(dsp_resample_test)
+    add_test(NAME dsp_resample COMMAND dsp_resample_test)
 
     add_executable(wav_replay_test tests/wav_replay_test.cpp)
     target_link_libraries(wav_replay_test PRIVATE resonance_core)
