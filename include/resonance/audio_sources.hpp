@@ -1,0 +1,33 @@
+#pragma once
+
+#include "resonance/pipeline.hpp"
+
+#include <atomic>
+
+namespace resonance {
+
+class SpscAudioBuffer final : public AudioBuffer {
+public:
+    SpscAudioBuffer(std::size_t blocks, std::size_t frames_per_block, std::uint32_t channels);
+    void push(AudioBlock block) noexcept override;
+    std::optional<AudioBlock> pop(std::span<float> storage) noexcept override;
+    [[nodiscard]] std::size_t queued_frames() const noexcept override;
+    [[nodiscard]] AudioFrame dropped_frames() const noexcept override;
+
+private:
+    struct BlockHeader {
+        std::size_t samples{};
+        AudioFrame first_frame{};
+        Clock::time_point captured_at{};
+    };
+
+    std::size_t samples_per_block_;
+    std::uint32_t channels_;
+    std::vector<BlockHeader> headers_;
+    std::vector<float> samples_;
+    alignas(64) std::atomic<std::size_t> read_{0};
+    alignas(64) std::atomic<std::size_t> write_{0};
+    alignas(64) std::atomic<AudioFrame> dropped_{0};
+};
+
+} // namespace resonance

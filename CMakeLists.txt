@@ -2,14 +2,17 @@ cmake_minimum_required(VERSION 3.24)
 project(Resonance VERSION 0.1.0 LANGUAGES CXX)
 
 include(CTest)
+find_package(Threads REQUIRED)
 option(RESONANCE_WHISPER "Build the local whisper.cpp inference backend" OFF)
 set(RESONANCE_TEST_MODEL "" CACHE FILEPATH "Optional tiny.en or base.en weights for the inference smoke test")
 
 add_library(resonance_core STATIC
     core/runtime.cpp
+    core/audio_sources.cpp
     core/wav.cpp
 )
 target_include_directories(resonance_core PUBLIC include)
+target_link_libraries(resonance_core PRIVATE Threads::Threads)
 target_compile_features(resonance_core PUBLIC cxx_std_20)
 set_target_properties(resonance_core PROPERTIES CXX_EXTENSIONS OFF)
 
@@ -52,6 +55,12 @@ if(BUILD_TESTING)
     resonance_warnings(wav_test)
     add_test(NAME wav COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/wav_test.py"
         $<TARGET_FILE:wav_test>)
+
+    add_executable(audio_sources_test tests/audio_sources_test.cpp)
+    target_link_libraries(audio_sources_test PRIVATE resonance_core Threads::Threads)
+    resonance_warnings(audio_sources_test)
+    add_test(NAME audio_buffer COMMAND audio_sources_test)
+    set_tests_properties(audio_buffer PROPERTIES TIMEOUT 15)
 
     if(RESONANCE_WHISPER AND RESONANCE_TEST_MODEL)
         if(NOT EXISTS "${RESONANCE_TEST_MODEL}")
