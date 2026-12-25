@@ -4,6 +4,8 @@ Resonance is an on-device speech recognition engine under development. The proje
 
 ## Build and test
 
+Stage 1 ships a C++20 core, CMake presets, a command-line executable, and tests. The [roadmap](ROADMAP.md) links all 15 stage reports.
+
 Install a C++20 toolchain, CMake 3.24 or later, and Python 3.11 or later for benchmark tooling. On macOS the Xcode Command Line Tools provide the C++ compiler.
 
 ```sh
@@ -13,4 +15,19 @@ ctest --preset dev
 ./build/dev/resonance --version
 ```
 
-The `release` preset builds with optimizations. See the [roadmap](ROADMAP.md) for the status of each milestone and the [architecture](docs/architecture/engine.md) for component contracts.
+The `release` preset builds with optimizations. See the [architecture](docs/architecture/engine.md) for component contracts.
+
+## Stage 2 preview
+
+The commands below describe the offline baseline and become available when Stage 2 ships.
+
+```sh
+cmake --preset baseline
+cmake --build --preset baseline --parallel
+python3 scripts/install_model.py tiny.en
+./build/baseline/resonance transcribe recording.wav --output json
+```
+
+The CPU baseline accepts 16 kHz mono 16-bit PCM WAV. It uses local weights after installation. Plain-text output includes segment timestamps. JSON also includes model identity, model-load and inference times, real-time factor, and peak process RSS where available. On macOS, convert supported recordings with `afconvert -f WAVE -d LEI16@16000 -c 1 input.m4a recording.wav`.
+
+See the [manual test guide](docs/manual-testing.md) and the [baseline measurements](docs/stages/02-baseline-inference.md).
