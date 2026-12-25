@@ -62,6 +62,12 @@ if(BUILD_TESTING)
     add_test(NAME audio_buffer COMMAND audio_sources_test)
     set_tests_properties(audio_buffer PROPERTIES TIMEOUT 15)
 
+    add_executable(wav_replay_test tests/wav_replay_test.cpp)
+    target_link_libraries(wav_replay_test PRIVATE resonance_core)
+    resonance_warnings(wav_replay_test)
+    add_test(NAME wav_replay COMMAND wav_replay_test)
+    set_tests_properties(wav_replay PROPERTIES TIMEOUT 15)
+
     if(RESONANCE_WHISPER AND RESONANCE_TEST_MODEL)
         if(NOT EXISTS "${RESONANCE_TEST_MODEL}")
             message(FATAL_ERROR "RESONANCE_TEST_MODEL must point to installed Whisper weights")

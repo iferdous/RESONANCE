@@ -1,8 +1,11 @@
 #pragma once
 
-#include "resonance/pipeline.hpp"
+#include "resonance/wav.hpp"
 
 #include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 
 namespace resonance {
 
@@ -28,6 +31,27 @@ private:
     alignas(64) std::atomic<std::size_t> read_{0};
     alignas(64) std::atomic<std::size_t> write_{0};
     alignas(64) std::atomic<AudioFrame> dropped_{0};
+};
+
+class WavReplaySource final : public AudioSource {
+public:
+    explicit WavReplaySource(WavAudio audio, std::size_t block_frames);
+    ~WavReplaySource() override;
+    [[nodiscard]] AudioFormat format() const override;
+    [[nodiscard]] bool finished() const noexcept;
+    void start(AudioSink& sink) override;
+    void stop() noexcept override;
+
+private:
+    void replay(AudioSink& sink);
+
+    WavAudio audio_;
+    std::size_t block_frames_;
+    std::thread worker_;
+    std::mutex stop_mutex_;
+    std::condition_variable stop_condition_;
+    bool stop_requested_{false};
+    std::atomic_bool finished_{true};
 };
 
 } // namespace resonance

@@ -81,4 +81,73 @@ AudioFrame SpscAudioBuffer::dropped_frames() const noexcept {
     return dropped_.load(std::memory_order_relaxed);
 }
 
+WavReplaySource::WavReplaySource(WavAudio audio, std::size_t block_frames)
+    : audio_(std::move(audio)), block_frames_(block_frames) {
+    if (format().sample_rate == 0 || format().channels == 0 || block_frames_ == 0 ||
+        audio_.interleaved.size() % format().channels != 0) {
+        throw Error(ErrorCode::audio, "invalid paced replay format");
+    }
+}
+
+WavReplaySource::~WavReplaySource() {
+    stop();
+}
+
+AudioFormat WavReplaySource::format() const {
+    return audio_.format;
+}
+
+bool WavReplaySource::finished() const noexcept {
+    return finished_.load(std::memory_order_acquire);
+}
+
+void WavReplaySource::start(AudioSink& sink) {
+    if (worker_.joinable()) {
+        throw Error(ErrorCode::usage, "replay source is already started");
+    }
+    stop_requested_ = false;
+    finished_.store(false, std::memory_order_relaxed);
+    try {
+        worker_ = std::thread(&WavReplaySource::replay, this, std::ref(sink));
+    } catch (...) {
+        finished_.store(true, std::memory_order_release);
+        throw;
+    }
+}
+
+void WavReplaySource::stop() noexcept {
+    {
+        const std::lock_guard lock(stop_mutex_);
+        stop_requested_ = true;
+    }
+    stop_condition_.notify_one();
+    if (worker_.joinable()) {
+        worker_.join();
+    }
+}
+
+void WavReplaySource::replay(AudioSink& sink) {
+    const auto origin = Clock::now();
+    const auto total = audio_.interleaved.size() / format().channels;
+    auto timestamp = [this, origin](std::size_t frame) {
+        return origin + std::chrono::duration_cast<Clock::duration>(
+            std::chrono::duration<double>(static_cast<double>(frame) / format().sample_rate));
+    };
+    for (std::size_t start = 0; start < total;) {
+        const auto frames = std::min(block_frames_, total - start);
+        {
+            std::unique_lock lock(stop_mutex_);
+            if (stop_condition_.wait_until(lock, timestamp(start + frames),
+                                           [this] { return stop_requested_; })) {
+                break;
+            }
+        }
+        sink.push({std::span(audio_.interleaved).subspan(
+                       start * format().channels, frames * format().channels),
+                   start, timestamp(start)});
+        start += frames;
+    }
+    finished_.store(true, std::memory_order_release);
+}
+
 } // namespace resonance
