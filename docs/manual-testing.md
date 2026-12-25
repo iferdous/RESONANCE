@@ -41,12 +41,14 @@ The JSON shows the transcript, timestamps and measured timings. Run the benchmar
 python3 benchmarks/baseline.py build/baseline/_deps/whisper_cpp-src/samples/jfk.wav --runs 3
 ```
 
-## Stage 3 preview · Microphone ingestion
-
-Run this check after the microphone CLI is published.
+## Stage 3 · Microphone and paced replay
 
 ```sh
-./build/dev/resonance capture 5
+./build/dev/resonance capture 5 --json
+./build/baseline/resonance capture --replay build/baseline/_deps/whisper_cpp-src/samples/jfk.wav --json
+ctest --preset dev -R 'audio_buffer|wav_replay|capture_replay'
 ```
 
-Allow microphone access if macOS prompts, then speak. Look for a nonzero frame count and peak. Check **System Settings → Privacy & Security → Microphone** if access was denied. The command retains no recording.
+For the microphone run, allow access if macOS prompts and speak during the five-second window. Check for a nonzero peak, a frame count near five times the reported sample rate, monotonic timestamps, and zero dropped frames under normal load. If access was denied, check **System Settings → Privacy & Security → Microphone**. The diagnostic retains only aggregate output if you redirect it to a file.
+
+The bundled replay should deliver 176,000 frames at 16 kHz in about 11 seconds. The concurrent buffer test deliberately permits overflow, then accounts for all produced frames through consumption or the drop counter.

@@ -31,3 +31,12 @@ python3 scripts/install_model.py tiny.en
 Use any 16 kHz mono 16-bit PCM WAV in place of the included clip. The `--model base.en` option selects the larger model after it is installed. Plain-text output includes segment timestamps. JSON also includes model identity, model-load and inference times, real-time factor, and peak process RSS where available. On macOS, convert supported recordings with `afconvert -f WAVE -d LEI16@16000 -c 1 input.m4a recording.wav`.
 
 See the [manual test guide](docs/manual-testing.md) and the [baseline measurements](docs/stages/02-baseline-inference.md).
+
+## Check audio capture and replay
+
+```sh
+./build/dev/resonance capture 5 --json
+./build/baseline/resonance capture --replay build/baseline/_deps/whisper_cpp-src/samples/jfk.wav --json
+```
+
+The microphone command uses the default macOS input and reports aggregate levels and frame counts. WAV replay delivers audio at its original cadence through the same bounded buffer. [Audio capture report](docs/stages/03-audio-capture.md)

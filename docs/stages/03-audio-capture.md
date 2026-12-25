@@ -1,21 +1,23 @@
 # Stage 3 · Audio capture and buffering
 
-> This report includes local development evidence. See the [roadmap](../../ROADMAP.md) for the published milestone.
+**Status — Published. Physical microphone capture, paced WAV replay, and bounded buffering verified on Apple Silicon.**
 
-## Objective and problem
+## Implementation
 
-Move native-format audio from capture to a consumer without allocation or waiting in the engine's capture callback. Preserve capture timing and expose overflow explicitly.
+- The default macOS input feeds mono floating-point PCM into four preallocated, approximately 20 ms Audio Queue buffers. The callback anchors the monotonic timeline using Core Audio host time when available and advances it by frame position. It copies audio into the consumer queue and returns the system buffer. Microphone access uses the CLI's usage description, and the diagnostic outputs frame counts and levels. [Microphone source](../../core/microphone_macos.cpp) · [Audio Queue API](https://developer.apple.com/documentation/audiotoolbox/audioqueuenewinput(_:_:_:_:_:_:_:)) · [Microphone usage description](https://developer.apple.com/documentation/bundleresources/information-property-list/nsmicrophoneusagedescription)
+- The single-producer, single-consumer buffer hands off fixed-capacity slots with acquire and release atomics. When full it drops the incoming block, counts the dropped frames, and keeps later source positions intact. Copy cost is linear in the accepted block. Storage is proportional to block capacity times frames per block times channels. [Audio buffer and replay source](../../core/audio_sources.cpp)
+- WAV replay waits until the end time of each block, anchored to one monotonic origin. It preserves the final short block and allows stop to wake an in-progress wait. The diagnostic consumes live and replayed audio through the same queue. [Capture diagnostics](../../cli/capture.cpp)
 
-## Design and implementation
+## Verified results
 
-The audio sources (`include/resonance/audio_sources.hpp`) support paced PCM WAV replay and a macOS Audio Queue microphone source (`core/microphone_macos.cpp`). Both supply float samples with frame positions and monotonic capture times. Replay assigns frame timestamps from an absolute origin and makes each block available only after its audio duration has elapsed. The microphone queue uses the default device's nominal rate and four preallocated 20 ms buffers. Its timestamps estimate the start of a block from arrival time and frame count.
+| Check | Result |
+| --- | --- |
+| Physical microphone, five seconds requested | 219,574 mono frames at 44.1 kHz. Nonzero peak, monotonic timestamps, zero drops and discontinuities. |
+| Paced 11-second WAV | All 176,000 frames at 16 kHz in 11.009 seconds. Peak matched the fixture, with zero drops and discontinuities. |
+| Concurrent buffer stress | 100,000 produced, 94,497 consumed, 5,503 deliberately dropped. The test verified ordering, sample values and frame accounting. |
 
-The SPSC buffer (`core/audio_sources.cpp`) preallocates a power-of-two number of slots. A release/acquire handoff transfers ownership to the consumer. A full ring drops the incoming block while preserving subsequent positions. The next consumer read can observe the discontinuity. Copying costs O(samples) per accepted block. Storage is O(blocks × frames per block × channels), and inspecting queued frames is bounded by the number of slots. The callback's Audio Queue re-enqueue is part of the platform capture API.
+Ten CTest cases passed in both Debug and Release on macOS. The baseline preset passed eleven, including offline transcription. The tests cover wraparound, full and empty reads, oversized blocks, interleaved stereo data, short final blocks, and repeated replay start and stop. The physical microphone run used the default input. Permission denial and device switching still need separate validation. [Raw aggregate measurements](../../benchmarks/results/stage-03/audio-sources-smoke.json)
 
-## Tests and measurements
+## Reproduce
 
-The six Debug CTest tests passed on Apple Silicon. The concurrency test produced 100,000 frames, checked ordering and sample integrity, and accounted for every frame through consumption or the drop counter. Deterministic replay exercised monotonic delivery, timing, the short final block, and 20 start-stop cycles. The macOS microphone implementation compiled and linked. The physical mic, permission flow, and device-loss scenarios require an interactive check.
-
-## Manual verification
-
-Run `./build/dev/resonance capture 5`, grant microphone access if prompted, then speak. The CLI reports captured frames, device sample rate, peak level, and dropped frames. Repeat after reconnecting an external input. Capture retains no audio files. Stage 4 converts source frames to 16 kHz model input.
+Use the [manual test guide](../manual-testing.md) to exercise the default microphone, real-time replay and overflow tests. Stage 4 will convert native PCM to model-rate mono and compute Log-Mel features.

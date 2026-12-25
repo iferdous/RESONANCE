@@ -1,0 +1,40 @@
+{
+  "environment": {
+    "architecture": "arm64",
+    "system": "Darwin",
+    "os_version": "26.6.2",
+    "commit": "c76aaac1a69cbc271efaf07fa29e8baacc408d11"
+  },
+  "microphone": {
+    "requested_seconds": 5,
+    "source": "microphone",
+    "frames": 219574,
+    "sample_rate": 44100,
+    "channels": 1,
+    "peak": 0.180455,
+    "dropped_frames": 0,
+    "peak_queued_frames": 1764,
+    "discontinuities": 0,
+    "timestamps_monotonic": true,
+    "elapsed_ms": 5076.83
+  },
+  "paced_replay": {
+    "fixture": "whisper.cpp v1.9.6 samples/jfk.wav",
+    "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+    "source": "wav-replay",
+    "frames": 176000,
+    "sample_rate": 16000,
+    "channels": 1,
+    "peak": 0.782715,
+    "dropped_frames": 0,
+    "peak_queued_frames": 320,
+    "discontinuities": 0,
+    "timestamps_monotonic": true,
+    "elapsed_ms": 11009.2
+  },
+  "concurrent_buffer": {
+    "produced": 100000,
+    "consumed": 94497,
+    "dropped": 5503
+  }
+}
