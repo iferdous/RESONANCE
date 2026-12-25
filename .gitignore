@@ -1,0 +1,10 @@
+/build/
+/models/*.bin
+/models/*.part
+/benchmarks/datasets/
+/benchmarks/workloads/
+/benchmarks/results/local/
+/.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
