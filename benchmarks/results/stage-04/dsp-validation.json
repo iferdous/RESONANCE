@@ -1,0 +1,103 @@
+{
+  "source_commit": "83e8852d49e63a4332520674243dbbea489666ca",
+  "speech_fixture": {
+    "name": "jfk.wav",
+    "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+    "sample_count": 176000,
+    "sample_rate": 16000,
+    "bands": 80,
+    "frames": 1100
+  },
+  "resampling_reference": [
+    {
+      "rate_hz": 8000,
+      "max_reference_error": 1.030126e-07,
+      "max_passband_error": 4.84055113e-06
+    },
+    {
+      "rate_hz": 44100,
+      "max_reference_error": 0.000160419443,
+      "max_passband_error": 0.000259085113
+    },
+    {
+      "rate_hz": 48000,
+      "max_reference_error": 8.89529816e-08,
+      "max_passband_error": 0.000491175652
+    },
+    {
+      "stopband_rms": 0.00124379384
+    }
+  ],
+  "logmel_reference": [
+    {
+      "fixture": "tone-1khz",
+      "bands": 80,
+      "max_absolute_error": 7.148794761269173e-06,
+      "relative_l2": 1.0368960586202912e-06
+    },
+    {
+      "fixture": "tone-1khz",
+      "bands": 128,
+      "max_absolute_error": 7.032363067094316e-06,
+      "relative_l2": 9.570445438987028e-07
+    },
+    {
+      "fixture": "off-bin-tone",
+      "bands": 80,
+      "max_absolute_error": 2.2651161246445284e-05,
+      "relative_l2": 3.4822155055908454e-06
+    },
+    {
+      "fixture": "off-bin-tone",
+      "bands": 128,
+      "max_absolute_error": 2.9206456579167206e-05,
+      "relative_l2": 4.0539086767689534e-06
+    },
+    {
+      "fixture": "silence",
+      "bands": 80,
+      "max_absolute_error": 0.0,
+      "relative_l2": 0.0
+    },
+    {
+      "fixture": "silence",
+      "bands": 128,
+      "max_absolute_error": 0.0,
+      "relative_l2": 0.0
+    },
+    {
+      "fixture": "single-sample",
+      "bands": 80,
+      "max_absolute_error": 3.589057118169592e-08,
+      "relative_l2": 5.8685309318147985e-08
+    },
+    {
+      "fixture": "single-sample",
+      "bands": 128,
+      "max_absolute_error": 4.8959382381585925e-08,
+      "relative_l2": 6.619407345038919e-08
+    }
+  ],
+  "feature_extraction_ms": {
+    "trials": [
+      13.005792,
+      13.119333,
+      12.818291,
+      12.5565,
+      13.130083
+    ],
+    "median": 13.005792
+  },
+  "whisper_modes": {
+    "tiny.en": {
+      "normalized_words_match": true,
+      "backend_segment_count": 2,
+      "custom_segment_count": 2
+    },
+    "base.en": {
+      "normalized_words_match": true,
+      "backend_segment_count": 1,
+      "custom_segment_count": 1
+    }
+  }
+}

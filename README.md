@@ -40,3 +40,13 @@ See the [manual test guide](docs/manual-testing.md) and the [baseline measuremen
 ```
 
 The microphone command uses the default macOS input and reports aggregate levels and frame counts. WAV replay delivers audio at its original cadence through the same bounded buffer. [Audio capture report](docs/stages/03-audio-capture.md)
+
+## Inspect and transcribe custom Log-Mel features
+
+```sh
+fixture=build/baseline/_deps/whisper_cpp-src/samples/jfk.wav
+./build/baseline/resonance inspect "$fixture" --spectrogram --bands 80
+./build/baseline/resonance transcribe "$fixture" --features custom --output json
+```
+
+The custom path accepts supported mono or stereo PCM WAV and resamples to 16 kHz when needed. The inspector can report either 80 or 128 bands. [DSP verification and example spectrogram](docs/stages/04-dsp.md)

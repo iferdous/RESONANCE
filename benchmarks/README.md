@@ -17,3 +17,7 @@ The recorded runs use the same 11-second upstream speech clip and four inference
 ```sh
 python3 benchmarks/baseline.py build/baseline/_deps/whisper_cpp-src/samples/jfk.wav --runs 3
 ```
+
+## Stage 4 numerical validation
+
+Run `ctest --preset baseline -V -R 'dsp_'` to reproduce the reference comparisons. The [Stage 4 report](../docs/stages/04-dsp.md) also links the raw validation data and a waveform and spectrogram generated from the bundled speech clip.

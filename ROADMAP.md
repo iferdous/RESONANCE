@@ -1,13 +1,13 @@
 # Resonance roadmap
 
-GitHub currently ships the foundation, offline baseline, and Stage 3 audio ingestion. Later reports record verified local development, remaining checks, and planned work. Later implementation files will be published with their stages. The project target is about 170 meaningful commits.
+GitHub currently ships the foundation, offline baseline, audio ingestion, and Stage 4 digital signal processing. Later reports record verified local development, remaining checks, and planned work. Later implementation files will be published with their stages. The project target is about 170 meaningful commits.
 
 | Stage | Status | Evidence or next acceptance check |
 | --- | --- | --- |
 | [1. Foundation and architecture](docs/stages/01-foundation.md) | Published and locally validated | Five CTest cases in Debug and Release, plus an installed CLI smoke test. |
 | [2. Offline baseline inference](docs/stages/02-baseline-inference.md) | Published and verified | Seven baseline tests passed with network access denied. Six CPU trials measured tiny.en and base.en. |
 | [3. Capture and buffering](docs/stages/03-audio-capture.md) | Published and verified | Physical mic and real-time WAV replay delivered audio with zero drops. The concurrent ring stress test accounted for all 100,000 frames. |
-| [4. Digital signal processing](docs/stages/04-dsp.md) | Local validation completed | Numerical reference, resampling continuity, and model integration passed. |
+| [4. Digital signal processing](docs/stages/04-dsp.md) | Published and verified | Three resampling rates and both Mel layouts passed numerical checks. Real Whisper models transcribed custom features offline. |
 | [5. Voice activity detection](docs/stages/05-voice-activity-detection.md) | Local smoke tests verified | Energy and Silero measured on controlled noise. Labeled speech evaluation pending. |
 | [6. Streaming inference](docs/stages/06-streaming-inference.md) | Local replay verified | Real paced replay and scripted integration passed. Interactive microphone test pending. |
 | [7. Transcript reconciliation](docs/stages/07-transcript-reconciliation.md) | Local validation completed | Deterministic overlap tests and real endpoint and consensus replay. |
