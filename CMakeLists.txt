@@ -30,6 +30,15 @@ target_compile_definitions(resonance PRIVATE RESONANCE_VERSION="${PROJECT_VERSIO
 resonance_warnings(resonance)
 install(TARGETS resonance RUNTIME DESTINATION bin)
 
+if(APPLE)
+    target_sources(resonance_core PRIVATE core/microphone_macos.cpp)
+    target_link_libraries(resonance_core PRIVATE "-framework AudioToolbox" "-framework CoreAudio")
+    target_sources(resonance PRIVATE cli/capture.cpp)
+    target_link_options(resonance PRIVATE
+        "LINKER:-sectcreate,__TEXT,__info_plist,${PROJECT_SOURCE_DIR}/cli/Info.plist")
+    set_property(TARGET resonance APPEND PROPERTY LINK_DEPENDS "${PROJECT_SOURCE_DIR}/cli/Info.plist")
+endif()
+
 if(RESONANCE_WHISPER)
     include(cmake/Whisper.cmake)
     add_library(resonance_inference STATIC core/whisper_backend.cpp)
@@ -91,6 +100,11 @@ if(BUILD_TESTING)
     endfunction()
 
     set(usage "Usage: resonance [--help | --version]")
+    if(APPLE)
+        string(APPEND usage "\n       resonance capture [SECONDS]")
+        add_cli_test(capture_invalid_duration "capture;0" 2 ""
+            "resonance [error] capture duration must be 1–30 seconds")
+    endif()
     if(RESONANCE_WHISPER)
         string(APPEND usage "\n       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]"
                             "\n                            [--threads N] [--output text|json]")

@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <condition_variable>
+#include <memory>
 #include <mutex>
 #include <thread>
 
@@ -53,5 +54,22 @@ private:
     bool stop_requested_{false};
     std::atomic_bool finished_{true};
 };
+
+#ifdef __APPLE__
+class MicrophoneSource final : public AudioSource {
+public:
+    MicrophoneSource();
+    ~MicrophoneSource() override;
+    [[nodiscard]] AudioFormat format() const override;
+    [[nodiscard]] std::size_t block_frames() const noexcept;
+    [[nodiscard]] bool failed() const noexcept;
+    void start(AudioSink& sink) override;
+    void stop() noexcept override;
+
+private:
+    struct Capture;
+    std::unique_ptr<Capture> capture_;
+};
+#endif
 
 } // namespace resonance
