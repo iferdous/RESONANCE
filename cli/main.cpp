@@ -4,6 +4,7 @@
 #include <string_view>
 
 #include "capture.hpp"
+#include "inspect.hpp"
 #ifdef RESONANCE_HAS_WHISPER
 #include "transcribe.hpp"
 #endif
@@ -19,7 +20,8 @@ int main(int argc, char** argv) {
 #ifdef __APPLE__
         std::cout << "       resonance capture [SECONDS] [--json]\n";
 #endif
-        std::cout << "       resonance capture --replay RECORDING.wav [--json]\n";
+        std::cout << "       resonance capture --replay RECORDING.wav [--json]\n"
+                     "       resonance inspect RECORDING.wav --spectrogram [--bands 80|128]\n";
 #ifdef RESONANCE_HAS_WHISPER
         std::cout << "       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]\n"
                      "                            [--threads N] [--output text|json]\n";
@@ -31,6 +33,9 @@ int main(int argc, char** argv) {
         const std::span<char*> args(argv + 2, static_cast<std::size_t>(argc - 2));
         if (command == "capture") {
             return capture(args);
+        }
+        if (command == "inspect") {
+            return inspect(args);
         }
 #ifdef RESONANCE_HAS_WHISPER
         if (command == "transcribe") {

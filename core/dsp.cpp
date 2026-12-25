@@ -10,6 +10,13 @@ namespace {
 
 constexpr double pi = std::numbers::pi_v<double>;
 
+double slaney_hz(double mel) {
+    constexpr double transition = 15;
+    constexpr double ratio = 6.4;
+    return mel < transition ? mel * (200.0 / 3)
+                            : 1'000 * std::exp(std::log(ratio) * (mel - transition) / 27);
+}
+
 double sinc(double position) {
     return position == 0 ? 1.0 : std::sin(pi * position) / (pi * position);
 }
@@ -100,6 +107,99 @@ void PcmPreprocessor::emit(std::vector<float>& output, bool finishing) {
             ++discarded_;
         }
     }
+}
+
+WhisperFeatures::WhisperFeatures(std::size_t bands) {
+    if (bands != 80 && bands != 128) {
+        throw Error(ErrorCode::usage, "Whisper features require 80 or 128 Mel bands");
+    }
+
+    for (std::size_t i = 0; i < fft_size; ++i) {
+        const auto angle = 2 * pi * static_cast<double>(i) / fft_size;
+        hann_[i] = static_cast<float>((1 - std::cos(angle)) / 2);
+        roots_[i] = {static_cast<float>(std::cos(angle)), static_cast<float>(-std::sin(angle))};
+    }
+    const double mel_max = 15 + 27 * (std::log(8.0) / std::log(6.4));
+    for (std::size_t band = 0; band < bands; ++band) {
+        auto edge = [bands, mel_max](std::size_t i) {
+            return slaney_hz(mel_max * static_cast<double>(i) / static_cast<double>(bands + 1));
+        };
+        const auto lo = edge(band);
+        const auto center = edge(band + 1);
+        const auto hi = edge(band + 2);
+        Filter filter{fft_size / 2 + 1, {}};
+        for (std::size_t bin = 0; bin <= fft_size / 2; ++bin) {
+            const auto frequency = static_cast<double>(bin * model_sample_rate) / fft_size;
+            const auto weight = std::min((frequency - lo) / (center - lo),
+                                         (hi - frequency) / (hi - center));
+            if (weight > 0) {
+                filter.start = std::min(filter.start, bin);
+                filter.weights.push_back(static_cast<float>(2 * weight / (hi - lo)));
+            }
+        }
+        filters_.push_back(std::move(filter));
+    }
+}
+
+void WhisperFeatures::fft(const float* input, std::size_t stride,
+                          std::span<std::complex<float>> output) const {
+    if (output.size() == 1) {
+        output[0] = *input;
+        return;
+    }
+    const std::size_t radix = output.size() % 2 == 0 ? 2 : 5;
+    const std::size_t count = output.size() / radix;
+    for (std::size_t i = 0; i < radix; ++i) {
+        fft(input + i * stride, stride * radix, output.subspan(i * count, count));
+    }
+    std::array<std::complex<float>, fft_size> combined;
+    const auto step = fft_size / output.size();
+    for (std::size_t bin = 0; bin < output.size(); ++bin) {
+        std::complex<float> value{};
+        for (std::size_t i = 0; i < radix; ++i) {
+            value += output[i * count + bin % count] * roots_[(i * bin * step) % fft_size];
+        }
+        combined[bin] = value;
+    }
+    std::copy_n(combined.begin(), output.size(), output.begin());
+}
+
+LogMel WhisperFeatures::extract(std::span<const float> mono) {
+    if (mono.empty() || mono.size() > model_sample_rate * max_seconds) {
+        throw Error(ErrorCode::audio, "feature extraction accepts up to 60 seconds of mono audio");
+    }
+    const auto count = mono.size() / hop_samples + 3'000;
+    LogMel result{filters_.size(), count, std::vector<float>(filters_.size() * count, -10.0F)};
+    std::array<float, fft_size> window;
+    std::array<std::complex<float>, fft_size> spectrum;
+    std::array<float, fft_size / 2 + 1> power;
+    float maximum = -10.0F;
+    for (std::size_t frame = 0; frame <= (mono.size() + fft_size / 2) / hop_samples; ++frame) {
+        for (std::size_t i = 0; i < fft_size; ++i) {
+            const auto position = static_cast<std::int64_t>(frame * hop_samples + i) -
+                                  static_cast<std::int64_t>(fft_size / 2);
+            const auto index = static_cast<std::size_t>(std::abs(position));
+            window[i] = index < mono.size() ? mono[index] * hann_[i] : 0.0F;
+        }
+        fft(window.data(), 1, spectrum);
+        for (std::size_t i = 0; i < power.size(); ++i) {
+            power[i] = std::norm(spectrum[i]);
+        }
+        for (std::size_t band = 0; band < filters_.size(); ++band) {
+            const auto& filter = filters_[band];
+            float energy = 0;
+            for (std::size_t bin = 0; bin < filter.weights.size(); ++bin) {
+                energy += filter.weights[bin] * power[filter.start + bin];
+            }
+            const auto log = std::log10(std::max(1e-10F, energy));
+            result.values[band * count + frame] = log;
+            maximum = std::max(maximum, log);
+        }
+    }
+    for (auto& value : result.values) {
+        value = (std::max(value, maximum - 8) + 4) / 4;
+    }
+    return result;
 }
 
 } // namespace resonance

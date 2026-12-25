@@ -26,7 +26,7 @@ function(resonance_warnings target)
 endfunction()
 
 resonance_warnings(resonance_core)
-add_executable(resonance cli/main.cpp cli/capture.cpp)
+add_executable(resonance cli/main.cpp cli/capture.cpp cli/inspect.cpp)
 target_compile_definitions(resonance PRIVATE RESONANCE_VERSION="${PROJECT_VERSION}")
 resonance_warnings(resonance)
 install(TARGETS resonance RUNTIME DESTINATION bin)
@@ -75,6 +75,9 @@ if(BUILD_TESTING)
     target_link_libraries(dsp_resample_test PRIVATE resonance_core)
     resonance_warnings(dsp_resample_test)
     add_test(NAME dsp_resample COMMAND dsp_resample_test)
+    add_test(NAME dsp_logmel COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/dsp_reference.py" $<TARGET_FILE:resonance>)
+    set_tests_properties(dsp_logmel PROPERTIES TIMEOUT 30)
 
     add_executable(wav_replay_test tests/wav_replay_test.cpp)
     target_link_libraries(wav_replay_test PRIVATE resonance_core)
@@ -113,7 +116,8 @@ if(BUILD_TESTING)
         add_cli_test(capture_invalid_duration "capture;0" 2 ""
             "resonance [error] capture duration must be 1–30 seconds")
     endif()
-    string(APPEND usage "\n       resonance capture --replay RECORDING.wav [--json]")
+    string(APPEND usage "\n       resonance capture --replay RECORDING.wav [--json]"
+                        "\n       resonance inspect RECORDING.wav --spectrogram [--bands 80|128]")
     if(RESONANCE_WHISPER)
         string(APPEND usage "\n       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]"
                             "\n                            [--threads N] [--output text|json]")
