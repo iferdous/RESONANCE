@@ -3,6 +3,7 @@ project(Resonance VERSION 0.1.0 LANGUAGES CXX)
 
 include(CTest)
 option(RESONANCE_WHISPER "Build the local whisper.cpp inference backend" OFF)
+set(RESONANCE_TEST_MODEL "" CACHE FILEPATH "Optional tiny.en or base.en weights for the inference smoke test")
 
 add_library(resonance_core STATIC
     core/runtime.cpp
@@ -51,6 +52,18 @@ if(BUILD_TESTING)
     resonance_warnings(wav_test)
     add_test(NAME wav COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/wav_test.py"
         $<TARGET_FILE:wav_test>)
+
+    if(RESONANCE_WHISPER AND RESONANCE_TEST_MODEL)
+        if(NOT EXISTS "${RESONANCE_TEST_MODEL}")
+            message(FATAL_ERROR "RESONANCE_TEST_MODEL must point to installed Whisper weights")
+        endif()
+        add_test(NAME offline_transcription COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/tests/offline_transcribe.py"
+            $<TARGET_FILE:resonance>
+            "${whisper_cpp_SOURCE_DIR}/samples/jfk.wav"
+            "${RESONANCE_TEST_MODEL}")
+        set_tests_properties(offline_transcription PROPERTIES TIMEOUT 120)
+    endif()
 
     function(add_cli_test name argument exit_code output error)
         add_test(NAME "${name}" COMMAND "${CMAKE_COMMAND}"
