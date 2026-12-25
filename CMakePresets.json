@@ -11,14 +11,22 @@
       "inherits": "dev",
       "binaryDir": "${sourceDir}/build/release",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "baseline",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build/baseline",
+      "cacheVariables": { "RESONANCE_WHISPER": "ON" }
     }
   ],
   "buildPresets": [
     { "name": "dev", "configurePreset": "dev" },
-    { "name": "release", "configurePreset": "release" }
+    { "name": "release", "configurePreset": "release" },
+    { "name": "baseline", "configurePreset": "baseline" }
   ],
   "testPresets": [
     { "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } },
-    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } }
+    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } },
+    { "name": "baseline", "configurePreset": "baseline", "output": { "outputOnFailure": true } }
   ]
 }

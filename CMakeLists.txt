@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 project(Resonance VERSION 0.1.0 LANGUAGES CXX)
 
 include(CTest)
+option(RESONANCE_WHISPER "Build the local whisper.cpp inference backend" OFF)
 
 add_library(resonance_core STATIC
     core/runtime.cpp
@@ -21,10 +22,22 @@ endfunction()
 
 resonance_warnings(resonance_core)
 add_executable(resonance cli/main.cpp)
-target_link_libraries(resonance PRIVATE resonance_core)
 target_compile_definitions(resonance PRIVATE RESONANCE_VERSION="${PROJECT_VERSION}")
 resonance_warnings(resonance)
 install(TARGETS resonance RUNTIME DESTINATION bin)
+
+if(RESONANCE_WHISPER)
+    include(cmake/Whisper.cmake)
+    add_library(resonance_inference STATIC core/whisper_backend.cpp)
+    target_link_libraries(resonance_inference PUBLIC resonance_core PRIVATE whisper)
+    set_target_properties(resonance_inference PROPERTIES CXX_EXTENSIONS OFF)
+    resonance_warnings(resonance_inference)
+    target_link_libraries(resonance PRIVATE resonance_inference)
+    target_compile_definitions(resonance PRIVATE RESONANCE_HAS_WHISPER)
+    target_sources(resonance PRIVATE cli/transcribe.cpp)
+else()
+    target_link_libraries(resonance PRIVATE resonance_core)
+endif()
 
 if(BUILD_TESTING)
     add_executable(runtime_test tests/runtime_test.cpp)
@@ -50,6 +63,10 @@ if(BUILD_TESTING)
     endfunction()
 
     set(usage "Usage: resonance [--help | --version]")
+    if(RESONANCE_WHISPER)
+        string(APPEND usage "\n       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]"
+                            "\n                            [--threads N] [--output text|json]")
+    endif()
     add_cli_test(cli_help --help 0 "${usage}" "")
     add_cli_test(cli_default "" 0 "${usage}" "")
     add_cli_test(cli_version --version 0 "Resonance ${PROJECT_VERSION}" "")
