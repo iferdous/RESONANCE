@@ -1,35 +1,30 @@
 # Stage 2 · Offline baseline inference
 
-> This report includes local development evidence. See the [roadmap](../../ROADMAP.md) for the published milestone.
+**Status — Published and verified on Apple Silicon with network access denied.**
 
-## Objective and problem
+## Objective and design
 
-Establish a reference configuration for later experiments using the same weights and prepared input audio. Measure model initialization and decoding independently.
+Establish a local CPU reference for later streaming and acceleration experiments. The baseline reads 16 kHz mono 16-bit PCM WAV and uses Whisper's greedy English decoder. It reports timestamped segments as text or JSON. The WAV parser validates RIFF bounds, PCM metadata, padding and frame alignment, then converts the samples to floats in linear time. [WAV reader](../../core/wav.cpp) · [Inference adapter](../../core/whisper_backend.cpp) · [CLI](../../cli/transcribe.cpp)
 
-## Design and implementation
+The CPU build verifies the SHA-256 of the whisper.cpp v1.9.6 archive. The model installer checks each pinned model's SHA-256 before publishing it atomically in the model directory. It uses curl when available and accepts an already downloaded file with `--from-file`. The runtime opens the WAV and model locally. [Build configuration](../../cmake/Whisper.cmake) · [Model manifest](../../models/manifest.json) · [Installer](../../scripts/install_model.py)
 
-- CMake (`cmake/Whisper.cmake`) verifies the SHA-256 of the [whisper.cpp v1.9.6 release archive](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.6). The dependency is scoped to the inference build. The baseline uses a static link and CPU execution with Apple Accelerate available on macOS.
-- The installer (`scripts/install_model.py`) checks a versioned manifest (`models/manifest.json`) before installing tiny.en or base.en. It handles local downloads with `--from-file` and publishes a model atomically after validation.
-- The WAV reader (`core/wav.cpp`) checks RIFF bounds, chunk padding, PCM metadata and data alignment. It converts little-endian samples to floats in linear time with a single decoded buffer. The baseline entry point requires 16 kHz mono.
-- The inference adapter (`core/whisper_backend.cpp`) owns the model context, uses greedy English decoding with a fixed temperature and CUDA/Metal disabled, and returns bounded segment timestamps. The CLI (`cli/transcribe.cpp`) reports output as timestamped text or JSON and measures with a monotonic clock.
+## Verification
 
-## Tests actually executed
+All seven CTest cases passed in the baseline build. The inference case checks actual text, JSON, timestamps and timings on the upstream JFK speech fixture. It also checks errors for missing and invalid inputs, stereo audio, invalid thread count, and missing or malformed models. Both pinned models passed the same real-model test. The installer separately rejected a file with the wrong checksum. [Inference smoke test](../../tests/offline_transcribe.py)
 
-Five CTest tests passed in the baseline Release build. The WAV test generated deterministic fixtures, including odd-size metadata, malformed encoding, and truncated, empty, and missing files. The real model produced timestamped speech on the bundled JFK speech sample in the network-restricted environment. A WAV used as a model was rejected with exit code 4. An empty recording was rejected with exit code 3.
+The baseline suite, the installed executable's base.en test, and all six measured trials ran with macOS network access denied. A socket probe under the same profile returned `EPERM`. A separate Ubuntu CI job downloads the pinned tiny.en weights during setup and runs the baseline suite. [CI workflow](../../.github/workflows/ci.yml)
 
-## Benchmark method and results
+## Measured CPU baseline
 
-The benchmark runner (`benchmarks/baseline.py`) invoked a fresh process three times on the 11-second [JFK speech clip included in whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6/samples). Each run used tiny.en with mostly FP16 weights, four threads, and Apple Silicon macOS 26.6.2. The OS page cache was uncontrolled. Model initialization ended when the backend finished constructing its context. Inference timing included decoding and segment extraction. Reported peak RSS covers the entire process.
+Apple Silicon macOS 26.6.2, 16 GiB RAM, four inference threads, and the same 11-second clip. Each model ran in three fresh processes. The OS page cache was uncontrolled. Model initialization and inference were timed separately. Peak RSS covers the whole process.
 
-| Metric | Median across three runs |
-| --- | ---: |
-| Model initialization | 50.6 ms |
-| Inference | 224.2 ms |
-| Real-time factor | 0.0204 |
-| Peak RSS | 198.7 MiB |
+| Model | Weight file | Median model load | Median inference | Real-time factor | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| tiny.en, mostly FP16 | 74.1 MiB | 34.8 ms | 192.7 ms | 0.0175 | 198.7 MiB |
+| base.en, mostly FP16 | 141.1 MiB | 53.0 ms | 385.3 ms | 0.0350 | 307.5 MiB |
 
-Raw trials (`benchmarks/results/cpu-tiny-en-smoke.json`) include the artifact checksums and per-run timestamped transcripts. The working tree had no Git commit. The sandbox limited machine model and total RAM queries. One clip provides an integration measurement. Corpus-level accuracy, model comparisons, and live latency require separate experiments.
+Both models produced the expected normalized words on this fixture. Their segment boundaries differed. The measured inference time ranged from 188.8 to 196.2 ms for tiny.en and 384.3 to 396.5 ms for base.en. These runs establish an integration baseline. Corpus accuracy and live latency require separate evaluations. [tiny.en trials](../../benchmarks/results/stage-02/cpu-tiny-en-smoke.json) · [base.en trials](../../benchmarks/results/stage-02/cpu-base-en-smoke.json)
 
-## Manual verification
+## Reproduce
 
-Follow the [manual testing guide](../manual-testing.md). The capture stage adds paced replay and a microphone source. Those sources will feed the streaming system while the offline baseline remains available for comparisons.
+See the [manual testing guide](../manual-testing.md) for installation, a real-model CTest run, and a network-denied invocation. Stage 3 adds native capture, paced replay, and bounded buffering.

@@ -9,17 +9,15 @@ ctest --preset dev
 ./build/dev/resonance --version
 ```
 
-The following sections describe checks for later milestones.
-
 ## Stage 2 · Offline file transcription
 
 From the repository root, build and install the model with network access during setup.
 
 ```sh
-cmake --preset baseline
+python3 scripts/install_model.py tiny.en
+cmake --preset baseline -DRESONANCE_TEST_MODEL="$PWD/models/ggml-tiny.en.bin"
 cmake --build --preset baseline --parallel
 ctest --preset baseline
-python3 scripts/install_model.py tiny.en
 ```
 
 Use the bundled speech clip or prepare a recording with your own reference text.
@@ -30,13 +28,22 @@ afconvert -f WAVE -d LEI16@16000 -c 1 recording.m4a recording.wav
 ./build/baseline/resonance transcribe recording.wav --output json
 ```
 
-Disable Wi-Fi after setup and repeat the transcription. Inspect the transcript, timestamps, and model settings in the JSON result. To reproduce a CPU smoke measurement, run:
+After setup, the following command runs the bundled clip with network access denied on macOS.
+
+```sh
+sandbox-exec -p '(version 1) (allow default) (deny network*)' \
+  ./build/baseline/resonance transcribe build/baseline/_deps/whisper_cpp-src/samples/jfk.wav --output json
+```
+
+The JSON shows the transcript, timestamps and measured timings. Run the benchmark harness for repeated CPU trials.
 
 ```sh
 python3 benchmarks/baseline.py build/baseline/_deps/whisper_cpp-src/samples/jfk.wav --runs 3
 ```
 
-## Stage 3 · Microphone ingestion
+## Stage 3 preview · Microphone ingestion
+
+Run this check after the microphone CLI is published.
 
 ```sh
 ./build/dev/resonance capture 5

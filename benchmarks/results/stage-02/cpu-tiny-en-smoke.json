@@ -1,0 +1,102 @@
+{
+  "environment": {
+    "architecture": "arm64",
+    "system": "Darwin",
+    "os_version": "26.6.2",
+    "hardware_model": "Mac15,12",
+    "memory_bytes": "17179869184",
+    "commit": "726b32ffcac64ab4d1b61e58897c3b4734fee208",
+    "working_tree_dirty": false,
+    "binary_sha256": "fef8b200048afebc12bc9aa5d6182fdac090b6833cdd94c07c2a6c59473889aa"
+  },
+  "audio": {
+    "filename": "jfk.wav",
+    "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e"
+  },
+  "model_sha256": "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f",
+  "model_size_bytes": 77704715,
+  "method": "Fresh process per trial, no warmup, OS page cache uncontrolled.",
+  "trials": [
+    {
+      "backend": "whisper.cpp-cpu",
+      "backend_version": "1.9.6",
+      "model_filename": "ggml-tiny.en.bin",
+      "model_type": "tiny",
+      "weight_format": 1,
+      "threads": 4,
+      "audio_seconds": 11,
+      "model_load_seconds": 0.03591825,
+      "inference_seconds": 0.192737708,
+      "real_time_factor": 0.01752160982,
+      "peak_rss_bytes": 208306176,
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 8000,
+          "text": "And so my fellow Americans ask not what your country can do for you"
+        },
+        {
+          "start_ms": 8000,
+          "end_ms": 11000,
+          "text": "ask what you can do for your country."
+        }
+      ]
+    },
+    {
+      "backend": "whisper.cpp-cpu",
+      "backend_version": "1.9.6",
+      "model_filename": "ggml-tiny.en.bin",
+      "model_type": "tiny",
+      "weight_format": 1,
+      "threads": 4,
+      "audio_seconds": 11,
+      "model_load_seconds": 0.034844208,
+      "inference_seconds": 0.188768542,
+      "real_time_factor": 0.01716077655,
+      "peak_rss_bytes": 208306176,
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 8000,
+          "text": "And so my fellow Americans ask not what your country can do for you"
+        },
+        {
+          "start_ms": 8000,
+          "end_ms": 11000,
+          "text": "ask what you can do for your country."
+        }
+      ]
+    },
+    {
+      "backend": "whisper.cpp-cpu",
+      "backend_version": "1.9.6",
+      "model_filename": "ggml-tiny.en.bin",
+      "model_type": "tiny",
+      "weight_format": 1,
+      "threads": 4,
+      "audio_seconds": 11,
+      "model_load_seconds": 0.034848375,
+      "inference_seconds": 0.196190333,
+      "real_time_factor": 0.01783548482,
+      "peak_rss_bytes": 208306176,
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 8000,
+          "text": "And so my fellow Americans ask not what your country can do for you"
+        },
+        {
+          "start_ms": 8000,
+          "end_ms": 11000,
+          "text": "ask what you can do for your country."
+        }
+      ]
+    }
+  ],
+  "medians": {
+    "model_load_seconds": 0.034848375,
+    "inference_seconds": 0.192737708,
+    "real_time_factor": 0.01752160982,
+    "peak_rss_bytes": 208306176
+  }
+}
