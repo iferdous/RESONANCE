@@ -7,50 +7,138 @@
 #include <cmath>
 #include <iostream>
 
+namespace {
+
+using namespace resonance;
 using namespace std::chrono_literals;
 
-int capture(std::span<char*> args) {
-    using namespace resonance;
-    int duration = 5;
-    if (args.size() == 1) {
-        const std::string_view value(args.front());
-        const auto end = value.data() + value.size();
-        const auto result = std::from_chars(value.data(), end, duration);
-        if (result.ec != std::errc{} || result.ptr != end || duration < 1 || duration > 30) {
-            throw Error(ErrorCode::usage, "capture duration must be 1–30 seconds");
-        }
-    } else if (!args.empty()) {
-        throw Error(ErrorCode::usage, "usage: resonance capture [SECONDS]");
-    }
+struct CaptureSummary {
+    AudioFrame frames{};
+    AudioFrame dropped_frames{};
+    std::size_t peak_queued_frames{};
+    std::size_t discontinuities{};
+    double elapsed_ms{};
+    float peak{};
+    bool timestamps_monotonic{true};
+};
 
-    // Declare the source after its sink so it quiesces on exceptional exits.
-    auto mic = std::make_unique<MicrophoneSource>();
-    const auto format = mic->format();
-    SpscAudioBuffer buffer(32, mic->block_frames(), format.channels);
-    std::vector<float> storage(mic->block_frames() * format.channels);
-    auto source = std::move(mic);
-    source->start(buffer);
-    const auto stop_at = Clock::now() + std::chrono::seconds(duration);
-    AudioFrame frames = 0;
-    float peak = 0;
+struct StopSource {
+    AudioSource& source;
+    ~StopSource() { source.stop(); }
+};
+
+template <class Done>
+CaptureSummary collect(AudioSource& source, std::size_t block_frames, Done done) {
+    const auto format = source.format();
+    SpscAudioBuffer buffer(32, block_frames, format.channels);
+    std::vector<float> storage(block_frames * format.channels);
+    CaptureSummary result;
+    AudioFrame next_frame{};
+    std::optional<Clock::time_point> previous_timestamp;
+
     const auto drain = [&] {
+        result.peak_queued_frames = std::max(result.peak_queued_frames, buffer.queued_frames());
         while (auto block = buffer.pop(storage)) {
-            frames += block->interleaved.size() / format.channels;
+            const auto frames_in_block = block->interleaved.size() / format.channels;
+            result.frames += frames_in_block;
+            if (block->first_frame != next_frame) {
+                ++result.discontinuities;
+            }
+            next_frame = block->first_frame + frames_in_block;
+            if (previous_timestamp && block->captured_at <= *previous_timestamp) {
+                result.timestamps_monotonic = false;
+            }
+            previous_timestamp = block->captured_at;
             for (const float sample : block->interleaved) {
-                peak = std::max(peak, std::abs(sample));
+                if (std::isfinite(sample)) {
+                    result.peak = std::max(result.peak, std::abs(sample));
+                }
             }
         }
     };
-    while (Clock::now() < stop_at && !source->failed()) {
-        drain();
-        std::this_thread::sleep_for(5ms);
+
+    const auto began = Clock::now();
+    {
+        StopSource stop{source};
+        source.start(buffer);
+        const auto started = Clock::now();
+        while (!done(started)) {
+            drain();
+            std::this_thread::sleep_for(5ms);
+        }
     }
-    source->stop();
     drain();
-    if (source->failed() || frames == 0) {
+    result.elapsed_ms = std::chrono::duration<double, std::milli>(Clock::now() - began).count();
+    result.dropped_frames = buffer.dropped_frames();
+    return result;
+}
+
+void print_summary(const CaptureSummary& result, AudioFormat format, std::string_view source,
+                   bool json) {
+    if (!json) {
+        std::cout << result.frames << " frames at " << format.sample_rate << " Hz, peak "
+                  << result.peak << ", dropped " << result.dropped_frames << " frames\n";
+        return;
+    }
+
+    std::cout << "{\"source\":\"" << source << "\",\"frames\":" << result.frames
+              << ",\"sample_rate\":" << format.sample_rate << ",\"channels\":" << format.channels
+              << ",\"peak\":" << result.peak << ",\"dropped_frames\":" << result.dropped_frames
+              << ",\"peak_queued_frames\":" << result.peak_queued_frames
+              << ",\"discontinuities\":" << result.discontinuities
+              << ",\"timestamps_monotonic\":" << std::boolalpha << result.timestamps_monotonic
+              << ",\"elapsed_ms\":" << result.elapsed_ms << "}\n";
+}
+
+int read_duration(std::span<char*> args) {
+    if (args.empty()) {
+        return 5;
+    }
+    if (args.size() != 1) {
+        throw Error(ErrorCode::usage, "usage: resonance capture [SECONDS] [--json]");
+    }
+    const std::string_view value(args.front());
+    const auto end = value.data() + value.size();
+    int seconds{};
+    const auto result = std::from_chars(value.data(), end, seconds);
+    if (result.ec != std::errc{} || result.ptr != end || seconds < 1 || seconds > 30) {
+        throw Error(ErrorCode::usage, "capture duration must be 1–30 seconds");
+    }
+    return seconds;
+}
+
+} // namespace
+
+int capture(std::span<char*> args) {
+    const bool json = !args.empty() && std::string_view(args.back()) == "--json";
+    if (json) {
+        args = args.first(args.size() - 1);
+    }
+    if (!args.empty() && std::string_view(args.front()) == "--replay") {
+        if (args.size() != 2) {
+            throw Error(ErrorCode::usage, "usage: resonance capture --replay RECORDING.wav [--json]");
+        }
+        auto audio = read_wav(args[1]);
+        const auto block_frames = audio.format.sample_rate / 50;
+        WavReplaySource replay(std::move(audio), block_frames);
+        const auto result = collect(replay, block_frames, [&](Clock::time_point) { return replay.finished(); });
+        print_summary(result, replay.format(), "wav-replay", json);
+        return 0;
+    }
+
+    const auto duration = std::chrono::seconds(read_duration(args));
+#ifdef __APPLE__
+    MicrophoneSource microphone;
+    const auto result = collect(microphone, microphone.block_frames(), [&](Clock::time_point started) {
+        return microphone.failed() || Clock::now() >= started + duration;
+    });
+    if (microphone.failed() || result.frames == 0) {
         throw Error(ErrorCode::audio, "microphone delivered no usable audio. Check device and permission.");
     }
-    std::cout << frames << " frames at " << format.sample_rate << " Hz, peak " << peak
-              << ", dropped " << buffer.dropped_frames() << " frames\n";
+    print_summary(result, microphone.format(), "microphone", json);
     return 0;
+#else
+    (void)duration;
+    throw Error(ErrorCode::audio, "microphone capture requires macOS. WAV replay is available.");
+#endif
 }
