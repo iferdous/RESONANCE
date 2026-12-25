@@ -3,7 +3,6 @@ project(Resonance VERSION 0.1.0 LANGUAGES CXX)
 
 include(CTest)
 
-
 add_library(resonance_core STATIC core/runtime.cpp)
 target_include_directories(resonance_core PUBLIC include)
 target_compile_features(resonance_core PUBLIC cxx_std_20)
@@ -24,18 +23,26 @@ target_compile_definitions(resonance PRIVATE RESONANCE_VERSION="${PROJECT_VERSIO
 resonance_warnings(resonance)
 install(TARGETS resonance RUNTIME DESTINATION bin)
 
-
-
 if(BUILD_TESTING)
     add_executable(runtime_test tests/runtime_test.cpp)
     target_link_libraries(runtime_test PRIVATE resonance_core)
     resonance_warnings(runtime_test)
     add_test(NAME runtime COMMAND runtime_test)
 
+    function(add_cli_test name argument exit_code output error)
+        add_test(NAME "${name}" COMMAND "${CMAKE_COMMAND}"
+            "-DRESONANCE=$<TARGET_FILE:resonance>"
+            "-DARGUMENT=${argument}"
+            "-DEXPECTED_EXIT_CODE=${exit_code}"
+            "-DEXPECTED_OUTPUT=${output}"
+            "-DEXPECTED_ERROR=${error}"
+            -P "${PROJECT_SOURCE_DIR}/tests/cli_contract.cmake")
+    endfunction()
 
-    add_test(NAME cli_help COMMAND resonance --help)
-    add_test(NAME cli_version COMMAND resonance --version)
-    set_tests_properties(cli_version PROPERTIES PASS_REGULAR_EXPRESSION "Resonance ${PROJECT_VERSION}")
-    add_test(NAME cli_invalid_command COMMAND resonance unknown)
-    set_tests_properties(cli_invalid_command PROPERTIES WILL_FAIL TRUE)
+    set(usage "Usage: resonance [--help | --version]")
+    add_cli_test(cli_help --help 0 "${usage}" "")
+    add_cli_test(cli_default "" 0 "${usage}" "")
+    add_cli_test(cli_version --version 0 "Resonance ${PROJECT_VERSION}" "")
+    add_cli_test(cli_invalid_command unknown 2 ""
+        "resonance [error] unknown command or option. Run resonance --help.")
 endif()
