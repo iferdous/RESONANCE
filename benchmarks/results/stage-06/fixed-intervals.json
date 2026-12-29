@@ -1,0 +1,136 @@
+{
+  "environment": {
+    "architecture": "arm64",
+    "system": "Darwin",
+    "os_version": "26.6.2",
+    "source_commit": "a6020859af83510a8349237090e8922701b39fff",
+    "binary_sha256": "54cbecfef5d19ff9f138c76dc5a26f55db028cac4dadb20220a803a3d98bd511"
+  },
+  "audio": {
+    "filename": "jfk.wav",
+    "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+    "seconds": 11.0,
+    "rate": 16000
+  },
+  "whisper_model_sha256": "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f",
+  "vad": "energy",
+  "silero_model_sha256": null,
+  "threads": 4,
+  "reference": "and so my fellow americans ask not what your country can do for you ask what you can do for your country",
+  "comparisons": [
+    {
+      "interval_ms": 700,
+      "medians": {
+        "first_partial_ms": 819.789417,
+        "last_finalization_ms": 229.956792,
+        "wall_seconds": 11.294067916998756,
+        "total_inference_ms": 3468.15,
+        "inference_real_time_factor": 0.31528636363636364,
+        "inference_calls": 17,
+        "max_queued_source_frames": 3520,
+        "word_error_rate": 0.0
+      },
+      "trials": [
+        {
+          "inference_calls": 17,
+          "partial_events": 15,
+          "final_events": 2,
+          "dropped_source_frames": 0,
+          "max_queued_source_frames": 3520,
+          "total_inference_ms": 3468.15,
+          "first_partial_ms": 863.595958,
+          "last_finalization_ms": 240.603583,
+          "wall_seconds": 11.320097125004395,
+          "inference_real_time_factor": 0.31528636363636364,
+          "word_error_rate": 0.0,
+          "final_text": "And so my fellow Americans ask not what your country can do for you. Ask what you can do for your country."
+        },
+        {
+          "inference_calls": 17,
+          "partial_events": 15,
+          "final_events": 2,
+          "dropped_source_frames": 0,
+          "max_queued_source_frames": 3520,
+          "total_inference_ms": 3518.3,
+          "first_partial_ms": 819.789417,
+          "last_finalization_ms": 229.956792,
+          "wall_seconds": 11.294067916998756,
+          "inference_real_time_factor": 0.31984545454545454,
+          "word_error_rate": 0.0,
+          "final_text": "And so my fellow Americans ask not what your country can do for you. Ask what you can do for your country."
+        },
+        {
+          "inference_calls": 17,
+          "partial_events": 15,
+          "final_events": 2,
+          "dropped_source_frames": 0,
+          "max_queued_source_frames": 3520,
+          "total_inference_ms": 3407.95,
+          "first_partial_ms": 815.04075,
+          "last_finalization_ms": 186.985833,
+          "wall_seconds": 11.238995457999408,
+          "inference_real_time_factor": 0.30981363636363635,
+          "word_error_rate": 0.0,
+          "final_text": "And so my fellow Americans ask not what your country can do for you. Ask what you can do for your country."
+        }
+      ]
+    },
+    {
+      "interval_ms": 1200,
+      "medians": {
+        "first_partial_ms": 1327.275458,
+        "last_finalization_ms": 210.165666,
+        "wall_seconds": 11.259834749995207,
+        "total_inference_ms": 2050.15,
+        "inference_real_time_factor": 0.18637727272727272,
+        "inference_calls": 10,
+        "max_queued_source_frames": 3200,
+        "word_error_rate": 0.0
+      },
+      "trials": [
+        {
+          "inference_calls": 10,
+          "partial_events": 8,
+          "final_events": 2,
+          "dropped_source_frames": 0,
+          "max_queued_source_frames": 3200,
+          "total_inference_ms": 2065.22,
+          "first_partial_ms": 1335.68975,
+          "last_finalization_ms": 222.895625,
+          "wall_seconds": 11.279386583002633,
+          "inference_real_time_factor": 0.1877472727272727,
+          "word_error_rate": 0.0,
+          "final_text": "And so my fellow Americans ask not what your country can do for you. Ask what you can do for your country."
+        },
+        {
+          "inference_calls": 10,
+          "partial_events": 8,
+          "final_events": 2,
+          "dropped_source_frames": 0,
+          "max_queued_source_frames": 3200,
+          "total_inference_ms": 2040.1,
+          "first_partial_ms": 1327.275458,
+          "last_finalization_ms": 210.165666,
+          "wall_seconds": 11.259834749995207,
+          "inference_real_time_factor": 0.18546363636363636,
+          "word_error_rate": 0.0,
+          "final_text": "And so my fellow Americans ask not what your country can do for you. Ask what you can do for your country."
+        },
+        {
+          "inference_calls": 10,
+          "partial_events": 8,
+          "final_events": 2,
+          "dropped_source_frames": 0,
+          "max_queued_source_frames": 3840,
+          "total_inference_ms": 2050.15,
+          "first_partial_ms": 1315.706541,
+          "last_finalization_ms": 193.482416,
+          "wall_seconds": 11.247037042005104,
+          "inference_real_time_factor": 0.18637727272727272,
+          "word_error_rate": 0.0,
+          "final_text": "And so my fellow Americans ask not what your country can do for you. Ask what you can do for your country."
+        }
+      ]
+    }
+  ]
+}
