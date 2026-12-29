@@ -122,7 +122,12 @@ if(BUILD_TESTING)
         resonance_warnings(silero_vad_test)
         add_test(NAME vad_silero_state COMMAND silero_vad_test
             "${whisper_cpp_SOURCE_DIR}/samples/jfk.wav" "${RESONANCE_TEST_VAD_MODEL}")
-        set_tests_properties(vad_silero_state PROPERTIES TIMEOUT 30)
+        add_test(NAME vad_noise_conditions COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/benchmarks/vad_compare.py"
+            $<TARGET_FILE:resonance>
+            "${whisper_cpp_SOURCE_DIR}/samples/jfk.wav"
+            --silero "${RESONANCE_TEST_VAD_MODEL}" --runs 1 --check)
+        set_tests_properties(vad_silero_state vad_noise_conditions PROPERTIES TIMEOUT 30)
     endif()
 
     function(add_cli_test name argument exit_code output error)

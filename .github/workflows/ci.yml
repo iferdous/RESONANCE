@@ -31,6 +31,10 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/install_model.py tiny.en
-      - run: cmake --preset baseline -DRESONANCE_TEST_MODEL="$PWD/models/ggml-tiny.en.bin"
+      - run: python3 scripts/install_model.py silero-v6.2.0
+      - run: >-
+          cmake --preset baseline
+          -DRESONANCE_TEST_MODEL="$PWD/models/ggml-tiny.en.bin"
+          -DRESONANCE_TEST_VAD_MODEL="$PWD/models/ggml-silero-v6.2.0.bin"
       - run: cmake --build --preset baseline --parallel
       - run: ctest --preset baseline
