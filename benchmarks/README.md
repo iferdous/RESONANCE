@@ -21,3 +21,7 @@ python3 benchmarks/baseline.py build/baseline/_deps/whisper_cpp-src/samples/jfk.
 ## Stage 4 numerical validation
 
 Run `ctest --preset baseline -V -R 'dsp_'` to reproduce the reference comparisons. The [Stage 4 report](../docs/stages/04-dsp.md) also links the raw validation data and a waveform and spectrogram generated from the bundled speech clip.
+
+## Stage 5 voice activity
+
+The [Stage 5 report](../docs/stages/05-voice-activity-detection.md) links the recorded energy and Silero comparison. The harness generates temporary WAV fixtures and can export a waveform with both sets of detected regions.

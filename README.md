@@ -50,3 +50,14 @@ fixture=build/baseline/_deps/whisper_cpp-src/samples/jfk.wav
 ```
 
 The custom path accepts supported mono or stereo PCM WAV and resamples to 16 kHz when needed. The inspector can report either 80 or 128 bands. [DSP verification and example spectrogram](docs/stages/04-dsp.md)
+
+## Inspect voice activity
+
+```sh
+fixture=build/baseline/_deps/whisper_cpp-src/samples/jfk.wav
+./build/baseline/resonance vad "$fixture"
+python3 scripts/install_model.py silero-v6.2.0
+./build/baseline/resonance vad "$fixture" --silero models/ggml-silero-v6.2.0.bin
+```
+
+The command returns speech regions in 16 kHz sample positions. [VAD verification and noise comparison](docs/stages/05-voice-activity-detection.md)

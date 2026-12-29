@@ -1,6 +1,6 @@
 # Resonance roadmap
 
-GitHub currently ships the foundation, offline baseline, audio ingestion, and Stage 4 digital signal processing. Later reports record verified local development, remaining checks, and planned work. Later implementation files will be published with their stages. The project target is about 170 meaningful commits.
+GitHub currently ships Stages 1–5, through voice activity detection. Later reports record verified local development, remaining checks, and planned work. Later implementation files will be published with their stages. The project target is about 170 meaningful commits.
 
 | Stage | Status | Evidence or next acceptance check |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ GitHub currently ships the foundation, offline baseline, audio ingestion, and St
 | [2. Offline baseline inference](docs/stages/02-baseline-inference.md) | Published and verified | Seven baseline tests passed with network access denied. Six CPU trials measured tiny.en and base.en. |
 | [3. Capture and buffering](docs/stages/03-audio-capture.md) | Published and verified | Physical mic and real-time WAV replay delivered audio with zero drops. The concurrent ring stress test accounted for all 100,000 frames. |
 | [4. Digital signal processing](docs/stages/04-dsp.md) | Published and verified | Three resampling rates and both Mel layouts passed numerical checks. Real Whisper models transcribed custom features offline. |
-| [5. Voice activity detection](docs/stages/05-voice-activity-detection.md) | Local smoke tests verified | Energy and Silero measured on controlled noise. Labeled speech evaluation pending. |
+| [5. Voice activity detection](docs/stages/05-voice-activity-detection.md) | Published and verified | Energy and Silero tested on clean speech, digital silence, white noise, and speech in noise. |
 | [6. Streaming inference](docs/stages/06-streaming-inference.md) | Local replay verified | Real paced replay and scripted integration passed. Interactive microphone test pending. |
 | [7. Transcript reconciliation](docs/stages/07-transcript-reconciliation.md) | Local validation completed | Deterministic overlap tests and real endpoint and consensus replay. |
 | [8. Concurrency and optimization](docs/stages/08-systems-optimization.md) | Local optimization measured | Backlog query improved. Local sanitizer runtimes failed at startup. |

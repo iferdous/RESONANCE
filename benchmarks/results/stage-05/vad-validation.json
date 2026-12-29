@@ -1,0 +1,220 @@
+{
+  "environment": {
+    "architecture": "arm64",
+    "os": "Darwin",
+    "os_version": "26.6.2",
+    "source_commit": "30e016e3bca1ea7f4ac02472974215c729931144"
+  },
+  "speech": {
+    "file": "jfk.wav",
+    "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e"
+  },
+  "silero_model_sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987",
+  "noise_seed": 19,
+  "noise_pcm_peak": 650,
+  "speech_inserted_at_samples": [
+    32000,
+    208000
+  ],
+  "mixed_clip_snr_db_before_clipping": 21.869075101427132,
+  "clipped_mixed_samples": 0,
+  "results": {
+    "energy": {
+      "silence": {
+        "mode": "energy",
+        "sample_rate": 16000,
+        "frame_samples": 512,
+        "total_frames": 48173,
+        "regions": [],
+        "detected_samples": 0,
+        "speech_clip_coverage": null,
+        "non_speech_false_positive_rate": 0.0,
+        "vad_ms_trials": [
+          0.02675,
+          0.027167,
+          0.02625,
+          0.024167,
+          0.026208
+        ],
+        "vad_ms_median": 0.02625
+      },
+      "noise_only": {
+        "mode": "energy",
+        "sample_rate": 16000,
+        "frame_samples": 512,
+        "total_frames": 48173,
+        "regions": [
+          [
+            0,
+            48173
+          ]
+        ],
+        "detected_samples": 48173,
+        "speech_clip_coverage": null,
+        "non_speech_false_positive_rate": 1.0,
+        "vad_ms_trials": [
+          0.026458,
+          0.026042,
+          0.025792,
+          0.026458,
+          0.026375
+        ],
+        "vad_ms_median": 0.026375
+      },
+      "clean_speech": {
+        "mode": "energy",
+        "sample_rate": 16000,
+        "frame_samples": 512,
+        "total_frames": 240000,
+        "regions": [
+          [
+            33280,
+            214528
+          ]
+        ],
+        "detected_samples": 181248,
+        "speech_clip_coverage": 0.9927272727272727,
+        "non_speech_false_positive_rate": 0.102,
+        "vad_ms_trials": [
+          0.127208,
+          0.128083,
+          0.127833,
+          0.127709,
+          0.127542
+        ],
+        "vad_ms_median": 0.127709
+      },
+      "speech_in_noise": {
+        "mode": "energy",
+        "sample_rate": 16000,
+        "frame_samples": 512,
+        "total_frames": 240000,
+        "regions": [
+          [
+            0,
+            240000
+          ]
+        ],
+        "detected_samples": 240000,
+        "speech_clip_coverage": 1.0,
+        "non_speech_false_positive_rate": 1.0,
+        "vad_ms_trials": [
+          0.126625,
+          0.127125,
+          0.141792,
+          0.126625,
+          0.126291
+        ],
+        "vad_ms_median": 0.126625
+      }
+    },
+    "silero": {
+      "silence": {
+        "mode": "silero",
+        "sample_rate": 16000,
+        "frame_samples": 512,
+        "total_frames": 48173,
+        "regions": [],
+        "detected_samples": 0,
+        "speech_clip_coverage": null,
+        "non_speech_false_positive_rate": 0.0,
+        "vad_ms_trials": [
+          8.89879,
+          8.186,
+          8.21658,
+          8.13533,
+          8.14804
+        ],
+        "vad_ms_median": 8.186
+      },
+      "noise_only": {
+        "mode": "silero",
+        "sample_rate": 16000,
+        "frame_samples": 512,
+        "total_frames": 48173,
+        "regions": [],
+        "detected_samples": 0,
+        "speech_clip_coverage": null,
+        "non_speech_false_positive_rate": 0.0,
+        "vad_ms_trials": [
+          8.17321,
+          8.13904,
+          8.20588,
+          8.1895,
+          8.17188
+        ],
+        "vad_ms_median": 8.17321
+      },
+      "clean_speech": {
+        "mode": "silero",
+        "sample_rate": 16000,
+        "frame_samples": 512,
+        "total_frames": 240000,
+        "regions": [
+          [
+            37376,
+            74240
+          ],
+          [
+            84480,
+            108544
+          ],
+          [
+            118272,
+            160256
+          ],
+          [
+            163328,
+            214016
+          ]
+        ],
+        "detected_samples": 153600,
+        "speech_clip_coverage": 0.8385454545454546,
+        "non_speech_false_positive_rate": 0.094,
+        "vad_ms_trials": [
+          40.5004,
+          42.2615,
+          40.2668,
+          41.8,
+          40.242
+        ],
+        "vad_ms_median": 40.5004
+      },
+      "speech_in_noise": {
+        "mode": "silero",
+        "sample_rate": 16000,
+        "frame_samples": 512,
+        "total_frames": 240000,
+        "regions": [
+          [
+            36864,
+            74240
+          ],
+          [
+            84480,
+            108544
+          ],
+          [
+            118272,
+            160256
+          ],
+          [
+            162816,
+            214016
+          ]
+        ],
+        "detected_samples": 154624,
+        "speech_clip_coverage": 0.8443636363636363,
+        "non_speech_false_positive_rate": 0.094,
+        "vad_ms_trials": [
+          40.203,
+          40.3687,
+          40.3028,
+          40.1221,
+          40.1128
+        ],
+        "vad_ms_median": 40.203
+      }
+    }
+  }
+}

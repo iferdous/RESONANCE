@@ -64,3 +64,7 @@ python3 benchmarks/plot_audio.py build/baseline/resonance "$fixture" build/spect
 ```
 
 Configure the baseline with `RESONANCE_TEST_MODEL` as in Stage 2 to enable the real-model integration test. The numerical checks print reference errors for resampling and both Mel layouts. The plot command uses the measured waveform and feature data from the inspector.
+
+## Stage 5 · Voice activity detection
+
+Follow the [Stage 5 verification commands](stages/05-voice-activity-detection.md) to install Silero, run both detectors on the bundled speech clip, and regenerate the controlled noise comparison. The output regions use half-open sample intervals at 16 kHz. A reported boundary of 16,000 is one second from the start of the audio.
