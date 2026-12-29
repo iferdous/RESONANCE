@@ -168,19 +168,32 @@ private:
         last_inference_ = observed - began;
         frames_since_inference_ = 0;
         ++stats.inference_calls;
+        stats.prompted_inference_calls += !context.empty();
         stats.total_inference_ms += milliseconds(last_inference_);
         metric(Metric::Kind::inference, milliseconds(last_inference_));
-        for (const auto& event : decoder_.update(window, segments)) {
+        const auto reconcile_started = Clock::now();
+        const auto events = decoder_.update(window, segments);
+        const auto reconciled = Clock::now();
+        stats.total_reconciliation_ms += milliseconds(reconciled - reconcile_started);
+        for (const auto& event : events) {
             if (event.kind == TranscriptEvent::Kind::partial) {
                 ++stats.partial_events;
                 if (!event.segments.empty() && !stats.first_partial_ms) {
                     const auto onset = time_at(std::max(speech_onset_, origin_frame_));
-                    stats.first_partial_ms = milliseconds(observed - onset);
+                    stats.first_partial_ms = milliseconds(reconciled - onset);
                     metric(Metric::Kind::first_partial, *stats.first_partial_ms);
                 }
             } else {
                 ++stats.final_events;
-                stats.last_finalization_ms = milliseconds(observed - time_at(next_frame_));
+                stats.early_final_events += !endpoint;
+                stats.last_finalization_ms = milliseconds(reconciled - time_at(next_frame_));
+                for (const auto& segment : event.segments) {
+                    const auto offset = std::max(0ms, segment.end - audio_ms(origin_frame_));
+                    const auto elapsed = milliseconds(reconciled - (origin_time_ + offset));
+                    const auto mean = stats.mean_segment_finalization_ms.value_or(0.0);
+                    const auto finalized = static_cast<double>(++finalized_segments_);
+                    stats.mean_segment_finalization_ms = mean + (elapsed - mean) / finalized;
+                }
                 metric(Metric::Kind::finalization, *stats.last_finalization_ms);
             }
             if (hooks_.transcript) {
@@ -205,6 +218,7 @@ private:
     AudioFrame next_frame_{};
     AudioFrame origin_frame_{};
     AudioFrame speech_onset_{};
+    std::uint64_t finalized_segments_{};
     Clock::time_point origin_time_{};
     Clock::duration last_inference_{};
 };

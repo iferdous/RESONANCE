@@ -201,6 +201,9 @@ void stream_carries_only_finalized_context() {
     const auto stats = run_stream(source, 320, vad, backend, scheduler, decoder, hooks);
     require(stats.final_events == 2 && first_endpoint_call > 1 && first_endpoint_call < backend.prompts.size(),
             "rolling partials prevented an endpoint from finalizing its wider audio range");
+    require(stats.prompted_inference_calls == backend.prompts.size() - first_endpoint_call &&
+            stats.early_final_events == 0 && stats.mean_segment_finalization_ms.has_value(),
+            "stream statistics did not account for actual final and prompted calls");
     const auto prompts = std::span(backend.prompts);
     require(std::ranges::all_of(prompts.first(first_endpoint_call), &std::string::empty) &&
             std::ranges::all_of(prompts.subspan(first_endpoint_call), [](const auto& prompt) {

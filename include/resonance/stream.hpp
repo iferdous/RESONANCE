@@ -47,13 +47,17 @@ struct StreamHooks {
 
 struct StreamStats {
     std::uint64_t inference_calls{};
+    std::uint64_t prompted_inference_calls{};
     std::uint64_t partial_events{};
     std::uint64_t final_events{};
+    std::uint64_t early_final_events{};
     AudioFrame dropped_source_frames{};
     std::size_t max_queued_source_frames{};
     double total_inference_ms{};
+    double total_reconciliation_ms{};
     std::optional<double> first_partial_ms;
     std::optional<double> last_finalization_ms;
+    std::optional<double> mean_segment_finalization_ms;
     bool cancelled{};
 };
 
