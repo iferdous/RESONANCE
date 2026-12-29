@@ -125,13 +125,14 @@ if(BUILD_TESTING)
             --custom)
         set_tests_properties(offline_transcription custom_features_transcription PROPERTIES TIMEOUT 120)
 
-        function(add_stream_replay_test detector)
-            add_test(NAME stream_replay_${detector} COMMAND "${Python3_EXECUTABLE}"
+        function(add_stream_replay_test name)
+            add_test(NAME stream_replay_${name} COMMAND "${Python3_EXECUTABLE}"
                 "${PROJECT_SOURCE_DIR}/tests/stream_replay.py" $<TARGET_FILE:resonance>
                 "${whisper_cpp_SOURCE_DIR}/samples/jfk.wav" "${RESONANCE_TEST_MODEL}" ${ARGN})
-            set_tests_properties(stream_replay_${detector} PROPERTIES TIMEOUT 60)
+            set_tests_properties(stream_replay_${name} PROPERTIES TIMEOUT 60)
         endfunction()
         add_stream_replay_test(energy)
+        add_stream_replay_test(consensus --repeated)
         if(RESONANCE_TEST_VAD_MODEL)
             add_stream_replay_test(silero --silero "${RESONANCE_TEST_VAD_MODEL}")
         endif()

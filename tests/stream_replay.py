@@ -27,6 +27,8 @@ def silence(milliseconds):
 
 def replay(args, path):
     command = [args.binary, "replay", path, "--model", args.model, "--json"]
+    if args.repeated:
+        command.extend(["--decoder", "consensus", "--window-ms", "1400"])
     if args.silero:
         command.extend(["--silero", args.silero])
     result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=25)
@@ -61,12 +63,43 @@ def verify_speech(events):
     assert summary["first_partial_ms"] > 0 and summary["last_finalization_ms"] > 0, summary
 
 
+def verify_repeated_phrase(args, path, clip):
+    pause_ms = 1_280
+    second_start = LEAD_MS + SPEECH_MS + pause_ms
+    write_wav(path, silence(LEAD_MS) + clip + silence(pause_ms) + clip + silence(TAIL_MS))
+    events = replay(args, path)
+    duration = second_start + SPEECH_MS + TAIL_MS
+    assert not any(event["event"] == "audio_gap" for event in events), events
+    assert sum(event["event"] == "speech_started" for event in events) >= 2, events
+    summary = events[-1]
+    assert summary["event"] == "summary" and summary["dropped_source_frames"] == 0, summary
+    assert summary["prompted_inference_calls"] > 0 and summary["partial_events"] > 2, summary
+
+    revisions = [event["revision"] for event in events if "revision" in event]
+    assert revisions == list(range(1, len(revisions) + 1)), events
+    before, after = [], []
+    previous_end = 0
+    for event in events:
+        if event["event"] != "final":
+            continue
+        for segment in event["segments"]:
+            start, end = segment["start_ms"], segment["end_ms"]
+            assert previous_end <= start < end <= duration, segment
+            previous_end = end
+            group = before if end <= second_start else after
+            group.append(segment["text"])
+    for group in (before, after):
+        normalized = " ".join(re.findall(r"[a-z]+", " ".join(group).lower()))
+        assert normalized.count("fellow americans") == 1, events
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("fixture", type=Path)
     parser.add_argument("model", type=Path)
     parser.add_argument("--silero", type=Path)
+    parser.add_argument("--repeated", action="store_true")
     args = parser.parse_args()
 
     with wave.open(str(args.fixture), "rb") as source:
@@ -74,6 +107,10 @@ def main():
         clip = source.readframes(RATE * SPEECH_MS // 1_000)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "replay.wav"
+        if args.repeated:
+            verify_repeated_phrase(args, path, clip)
+            print("Rolling consensus replay finalized both intentional repeats and carried context forward")
+            return
         write_wav(path, silence(800))
         summary, = replay(args, path)
         assert summary["event"] == "summary" and summary["inference_calls"] == 0, summary
