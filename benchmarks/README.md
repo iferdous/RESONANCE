@@ -29,3 +29,7 @@ The [Stage 5 report](../docs/stages/05-voice-activity-detection.md) links the re
 ## Stage 6 paced inference
 
 `streaming.py` compares dispatch intervals using fresh processes and a supplied transcript for word error rate. It records input and model hashes, end-to-end process time, inference time, event counts, dropped frames, and peak queued audio. [Stage 6 setup and recorded trials](../docs/stages/06-streaming-inference.md)
+
+## Stage 7 transcript reconciliation
+
+Use `--decoders endpoint consensus` with a shared dispatch interval and partial window to compare transcript policies. The report includes repeated-word counts relative to the reference, partial revisions, context use, segment finalization delay, and decoder execution time. [Stage 7 setup and recorded trials](../docs/stages/07-transcript-reconciliation.md)

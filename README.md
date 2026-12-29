@@ -70,4 +70,6 @@ fixture=build/baseline/_deps/whisper_cpp-src/samples/jfk.wav
 ./build/baseline/resonance live --seconds 30 --silero models/ggml-silero-v6.2.0.bin
 ```
 
-Replay delivers audio at its original pace. Live uses the default macOS microphone. Both emit partial and final transcripts, use energy VAD by default, and retain recent audio while the detector confirms the onset. `--silero` selects installed Silero weights. [Stage 6 verification and measurements](docs/stages/06-streaming-inference.md)
+Replay delivers audio at its original pace. Live uses the default macOS microphone. Both use energy VAD by default and retain recent audio while the detector confirms the onset. `--silero` selects installed Silero weights. [Stage 6 verification and measurements](docs/stages/06-streaming-inference.md)
+
+The default consensus decoder can finalize a stable prefix before speech ends. Later windows can use finalized text from earlier audio as a prompt. Use `--decoder endpoint` to finalize at speech endpoints, eight-second splits, or the end of input. [Stage 7 design and comparison](docs/stages/07-transcript-reconciliation.md)
