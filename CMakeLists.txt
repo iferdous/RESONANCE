@@ -96,6 +96,12 @@ if(BUILD_TESTING)
         "${PROJECT_SOURCE_DIR}/tests/capture_replay.py" $<TARGET_FILE:resonance>)
     set_tests_properties(capture_replay PROPERTIES TIMEOUT 15)
 
+    add_executable(stream_test tests/stream_test.cpp)
+    target_link_libraries(stream_test PRIVATE resonance_core)
+    resonance_warnings(stream_test)
+    add_test(NAME stream_pipeline COMMAND stream_test)
+    set_tests_properties(stream_pipeline PROPERTIES TIMEOUT 15)
+
     if(RESONANCE_WHISPER AND RESONANCE_TEST_MODEL)
         if(NOT EXISTS "${RESONANCE_TEST_MODEL}")
             message(FATAL_ERROR "RESONANCE_TEST_MODEL must point to installed Whisper weights")
