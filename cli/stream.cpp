@@ -13,9 +13,9 @@
 namespace {
 
 using namespace resonance;
-volatile std::sig_atomic_t interrupted = 0;
+std::atomic_flag interrupted;
 
-void interrupt(int) { interrupted = 1; }
+void interrupt(int) { interrupted.test_and_set(std::memory_order_relaxed); }
 
 int read_number(const char* value, int minimum, int maximum) {
     const std::string_view text(value);
@@ -160,12 +160,12 @@ int stream(std::span<char*> args, bool replay) {
     };
     StreamStats stats;
 
-    interrupted = 0;
+    interrupted.clear(std::memory_order_relaxed);
     std::signal(SIGINT, interrupt);
     if (audio) {
         const auto block = audio->format.sample_rate / 50;
         WavReplaySource source(std::move(*audio), block);
-        hooks.done = [&] { return source.finished() || interrupted; };
+        hooks.done = [&] { return source.finished() || interrupted.test(std::memory_order_relaxed); };
         stats = run_stream(source, block, *vad, backend, scheduler, decoder, hooks);
     } else {
 #ifdef __APPLE__
@@ -173,9 +173,11 @@ int stream(std::span<char*> args, bool replay) {
         const auto stop_at = Clock::now() + std::chrono::seconds(options.seconds);
         bool heard_audio = false;
         hooks.levels = [&](float, float) { heard_audio = true; };
-        hooks.done = [&] { return interrupted || source.failed() || Clock::now() >= stop_at; };
+        hooks.done = [&] {
+            return interrupted.test(std::memory_order_relaxed) || source.failed() || Clock::now() >= stop_at;
+        };
         stats = run_stream(source, source.block_frames(), *vad, backend, scheduler, decoder, hooks);
-        if (source.failed() || (!heard_audio && !interrupted)) {
+        if (source.failed() || (!heard_audio && !interrupted.test(std::memory_order_relaxed))) {
             throw Error(ErrorCode::audio, "no usable microphone audio. Check device and permission.");
         }
 #endif
