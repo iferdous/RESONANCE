@@ -103,6 +103,11 @@ if(BUILD_TESTING)
     add_test(NAME stream_pipeline COMMAND stream_test)
     set_tests_properties(stream_pipeline PROPERTIES TIMEOUT 15)
 
+    add_executable(reconcile_test tests/reconcile_test.cpp)
+    target_link_libraries(reconcile_test PRIVATE resonance_core)
+    resonance_warnings(reconcile_test)
+    add_test(NAME transcript_reconciliation COMMAND reconcile_test)
+
     if(RESONANCE_WHISPER AND RESONANCE_TEST_MODEL)
         if(NOT EXISTS "${RESONANCE_TEST_MODEL}")
             message(FATAL_ERROR "RESONANCE_TEST_MODEL must point to installed Whisper weights")

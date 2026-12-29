@@ -1,4 +1,5 @@
 #include "resonance/audio_sources.hpp"
+#include "resonance/reconcile.hpp"
 #include "resonance/runtime.hpp"
 #include "resonance/stream.hpp"
 #include "resonance/vad.hpp"
@@ -21,8 +22,9 @@ void require(bool condition, const char* message) {
 class RecordingBackend final : public InferenceBackend {
 public:
     std::vector<TranscriptSegment> transcribe(
-        std::span<const float> mono, std::string_view, const std::atomic_bool* cancellation) override {
+        std::span<const float> mono, std::string_view prompt, const std::atomic_bool* cancellation) override {
         windows.emplace_back(mono.begin(), mono.end());
+        prompts.emplace_back(prompt);
         if (cancel) {
             require(cancel == cancellation, "cancellation token did not reach inference");
             cancel->store(true);
@@ -33,6 +35,7 @@ public:
 
     std::atomic_bool* cancel{};
     std::vector<std::vector<float>> windows;
+    std::vector<std::string> prompts;
 };
 
 class BurstSource final : public AudioSource {
@@ -145,7 +148,7 @@ void overload_breaks_the_timeline() {
     BurstSource source(frame, stream_queue_blocks + 2, 0.1F);
     EnergyVad vad({1, 4});
     FixedScheduler scheduler;
-    WindowDecoder decoder;
+    ConsensusDecoder decoder;
     RecordingBackend backend;
     StreamHooks hooks;
     bool resumed = false;
@@ -174,8 +177,35 @@ void overload_breaks_the_timeline() {
             stats.max_queued_source_frames <= stream_queue_blocks * frame && gaps == 1,
             "overload must retain the queue bound and account for every dropped frame");
     require(finals.size() == 2 && finals[0].end == 2048ms && finals[1].start == 2112ms &&
-            backend.windows.back() == std::vector<float>(frame, 0.2F),
-            "inference carried audio across a source gap");
+            backend.windows.back() == std::vector<float>(frame, 0.2F) && backend.prompts.back().empty(),
+            "inference carried audio or context across a source gap");
+}
+
+void stream_carries_only_finalized_context() {
+    std::vector<float> samples(20 * frame, 0.08F);
+    samples.insert(samples.end(), 14 * frame, 0.0F);
+    samples.insert(samples.end(), 12 * frame, 0.08F);
+    WavReplaySource source({{model_sample_rate, 1}, std::move(samples)}, 320);
+    EnergyVad vad({3, 4});
+    FixedScheduler scheduler(4 * frame, 4 * frame, 8 * frame);
+    ConsensusDecoder decoder;
+    RecordingBackend backend;
+    StreamHooks hooks;
+    hooks.done = [&] { return source.finished(); };
+    std::size_t first_endpoint_call = 0;
+    hooks.transcript = [&](const TranscriptEvent& event) {
+        if (!first_endpoint_call && event.kind == TranscriptEvent::Kind::final) {
+            first_endpoint_call = backend.prompts.size();
+        }
+    };
+    const auto stats = run_stream(source, 320, vad, backend, scheduler, decoder, hooks);
+    require(stats.final_events == 2 && first_endpoint_call > 1 && first_endpoint_call < backend.prompts.size(),
+            "rolling partials prevented an endpoint from finalizing its wider audio range");
+    const auto prompts = std::span(backend.prompts);
+    require(std::ranges::all_of(prompts.first(first_endpoint_call), &std::string::empty) &&
+            std::ranges::all_of(prompts.subspan(first_endpoint_call), [](const auto& prompt) {
+                return prompt == " fixture";
+            }), "the inference backend did not receive only previous committed text");
 }
 
 void cancellation_discards_pending_audio() {
@@ -201,6 +231,7 @@ int main() {
         paced_preroll_and_flush();
         idle_and_bounded_windows();
         overload_breaks_the_timeline();
+        stream_carries_only_finalized_context();
         cancellation_discards_pending_audio();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
