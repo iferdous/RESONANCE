@@ -11,6 +11,7 @@ add_library(resonance_core STATIC
     core/runtime.cpp
     core/audio_sources.cpp
     core/dsp.cpp
+    core/stream.cpp
     core/vad.cpp
     core/wav.cpp
 )
