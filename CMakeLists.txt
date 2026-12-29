@@ -10,6 +10,7 @@ add_library(resonance_core STATIC
     core/runtime.cpp
     core/audio_sources.cpp
     core/dsp.cpp
+    core/vad.cpp
     core/wav.cpp
 )
 target_include_directories(resonance_core PUBLIC include)
@@ -78,6 +79,11 @@ if(BUILD_TESTING)
     add_test(NAME dsp_logmel COMMAND "${Python3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tests/dsp_reference.py" $<TARGET_FILE:resonance>)
     set_tests_properties(dsp_logmel PROPERTIES TIMEOUT 30)
+
+    add_executable(vad_test tests/vad_test.cpp)
+    target_link_libraries(vad_test PRIVATE resonance_core)
+    resonance_warnings(vad_test)
+    add_test(NAME vad_gate COMMAND vad_test)
 
     add_executable(wav_replay_test tests/wav_replay_test.cpp)
     target_link_libraries(wav_replay_test PRIVATE resonance_core)
