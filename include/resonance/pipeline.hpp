@@ -91,17 +91,27 @@ struct InferenceBackend {
 };
 
 struct TranscriptEvent {
-    // A partial replaces the current visible partial. Finals append immutable segments.
+    // A partial replaces the visible hypothesis. Finals append immutable segments and clear the partial.
     enum class Kind { partial, final };
     Kind kind;
     std::uint64_t revision;
     std::vector<TranscriptSegment> segments;
 };
 
+struct TranscriptWindow {
+    // Half-open range in model-rate samples on the source timeline.
+    AudioFrame start;
+    AudioFrame end;
+    bool endpoint;
+};
+
 struct StreamingDecoder {
     virtual ~StreamingDecoder() = default;
+    [[nodiscard]] virtual std::string context_for(AudioFrame) const { return {}; }
     virtual std::vector<TranscriptEvent> update(
-        AudioFrame window_start, std::span<const TranscriptSegment> hypothesis, bool endpoint) = 0;
+        TranscriptWindow window, std::span<const TranscriptSegment> hypothesis) = 0;
+    // Forget prompt and tentative words at a capture gap, keeping published revisions.
+    virtual void discontinuity() noexcept {}
     virtual void reset() noexcept = 0;
 };
 

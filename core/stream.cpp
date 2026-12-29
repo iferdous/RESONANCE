@@ -148,11 +148,13 @@ private:
         if (count > utterance_.size()) {
             throw Error(ErrorCode::internal, "scheduler requested more audio than is available");
         }
-        const auto window = std::span<const float>(utterance_).last(static_cast<std::size_t>(count));
+        const TranscriptWindow window{next_frame_ - count, next_frame_, endpoint};
+        const auto samples = std::span<const float>(utterance_).last(static_cast<std::size_t>(count));
+        const auto context = decoder_.context_for(window.start);
         const auto began = Clock::now();
         std::vector<TranscriptSegment> segments;
         try {
-            segments = inference_.transcribe(window, {}, hooks_.cancellation);
+            segments = inference_.transcribe(samples, context, hooks_.cancellation);
         } catch (const Error& error) {
             if (error.code() == ErrorCode::cancelled && cancelled()) {
                 return;
@@ -168,7 +170,7 @@ private:
         ++stats.inference_calls;
         stats.total_inference_ms += milliseconds(last_inference_);
         metric(Metric::Kind::inference, milliseconds(last_inference_));
-        for (const auto& event : decoder_.update(next_frame_ - count, segments, endpoint)) {
+        for (const auto& event : decoder_.update(window, segments)) {
             if (event.kind == TranscriptEvent::Kind::partial) {
                 ++stats.partial_events;
                 if (!event.segments.empty() && !stats.first_partial_ms) {
@@ -227,19 +229,19 @@ AudioFrame FixedScheduler::window_frames(SchedulingState state) const noexcept {
 }
 
 std::vector<TranscriptEvent> WindowDecoder::update(
-    AudioFrame window_start, std::span<const TranscriptSegment> hypothesis, bool endpoint) {
+    TranscriptWindow window, std::span<const TranscriptSegment> hypothesis) {
     if (hypothesis.empty() && !has_partial_) {
         return {};
     }
-    const auto kind = endpoint && !hypothesis.empty()
+    const auto kind = window.endpoint && !hypothesis.empty()
         ? TranscriptEvent::Kind::final : TranscriptEvent::Kind::partial;
     TranscriptEvent event{kind, ++revision_, {hypothesis.begin(), hypothesis.end()}};
-    const auto offset = audio_ms(window_start);
+    const auto offset = audio_ms(window.start);
     for (auto& segment : event.segments) {
         segment.start += offset;
         segment.end += offset;
     }
-    has_partial_ = !endpoint && !hypothesis.empty();
+    has_partial_ = !window.endpoint && !hypothesis.empty();
     return {std::move(event)};
 }
 
@@ -280,6 +282,7 @@ StreamStats run_stream(
         if (block.first_frame != next_input) {
             if (next_input) {
                 finish_timeline();
+                decoder.discontinuity();
                 if (hooks.gap && block.first_frame > *next_input && !session.cancelled()) {
                     hooks.gap(*next_input, block.first_frame);
                 }

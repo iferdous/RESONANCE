@@ -24,7 +24,7 @@ private:
 class WindowDecoder final : public StreamingDecoder {
 public:
     std::vector<TranscriptEvent> update(
-        AudioFrame window_start, std::span<const TranscriptSegment> hypothesis, bool endpoint) override;
+        TranscriptWindow window, std::span<const TranscriptSegment> hypothesis) override;
     void reset() noexcept override;
 
 private:
