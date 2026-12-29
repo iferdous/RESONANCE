@@ -1,6 +1,7 @@
 #include "stream.hpp"
 #include "json.hpp"
 #include "resonance/audio_sources.hpp"
+#include "resonance/reconcile.hpp"
 #include "resonance/runtime.hpp"
 #include "resonance/stream.hpp"
 #include "resonance/vad.hpp"
@@ -35,6 +36,7 @@ struct Options {
     int interval_ms{700};
     int window_ms{8000};
     bool json{};
+    bool consensus{true};
 };
 
 Options read_options(std::span<char*> args, bool replay) {
@@ -59,6 +61,12 @@ Options read_options(std::span<char*> args, bool replay) {
             options.interval_ms = read_number(args[1], 300, 4000);
         } else if (key == "--window-ms") {
             options.window_ms = read_number(args[1], 600, 8000);
+        } else if (key == "--decoder") {
+            const std::string_view decoder(args[1]);
+            if (decoder != "consensus" && decoder != "endpoint") {
+                throw Error(ErrorCode::usage, "decoder must be consensus or endpoint");
+            }
+            options.consensus = decoder == "consensus";
         } else if (key == "--threads") {
             options.transcription.threads = static_cast<std::uint32_t>(read_number(args[1], 1, 64));
         } else {
@@ -103,13 +111,17 @@ void print_report(const StreamStats& stats) {
         return value ? std::to_string(*value) : "null";
     };
     std::cout << "{\"event\":\"summary\",\"inference_calls\":" << stats.inference_calls
+              << ",\"prompted_inference_calls\":" << stats.prompted_inference_calls
               << ",\"partial_events\":" << stats.partial_events
               << ",\"final_events\":" << stats.final_events
+              << ",\"early_final_events\":" << stats.early_final_events
               << ",\"dropped_source_frames\":" << stats.dropped_source_frames
               << ",\"max_queued_source_frames\":" << stats.max_queued_source_frames
               << ",\"total_inference_ms\":" << stats.total_inference_ms
+              << ",\"total_reconciliation_ms\":" << stats.total_reconciliation_ms
               << ",\"first_partial_ms\":" << latency(stats.first_partial_ms)
-              << ",\"last_finalization_ms\":" << latency(stats.last_finalization_ms) << "}\n";
+              << ",\"last_finalization_ms\":" << latency(stats.last_finalization_ms)
+              << ",\"mean_segment_finalization_ms\":" << latency(stats.mean_segment_finalization_ms) << "}\n";
 }
 
 } // namespace
@@ -139,7 +151,9 @@ int stream(std::span<char*> args, bool replay) {
     FixedScheduler scheduler(static_cast<AudioFrame>(options.interval_ms) * frames_per_ms,
                              600 * frames_per_ms,
                              static_cast<AudioFrame>(options.window_ms) * frames_per_ms);
-    WindowDecoder decoder;
+    WindowDecoder endpoint;
+    ConsensusDecoder consensus;
+    StreamingDecoder& decoder = options.consensus ? static_cast<StreamingDecoder&>(consensus) : endpoint;
     StreamHooks hooks;
     hooks.transcript = [&](const TranscriptEvent& event) { deliver(event, options.json); };
     if (options.json) {

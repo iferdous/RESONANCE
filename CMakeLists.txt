@@ -178,14 +178,16 @@ if(BUILD_TESTING)
                             "\n       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]"
                             "\n                            [--threads N] [--output text|json] [--features backend|custom]"
                             "\n       resonance replay RECORDING.wav [--model FILE] [--silero MODEL] [--threads N]"
-                            "\n                        [--interval-ms MS] [--window-ms MS] [--json]")
+                            "\n                        [--interval-ms MS] [--window-ms MS] [--decoder consensus|endpoint] [--json]")
         if(APPLE)
             string(APPEND usage "\n       resonance live [--seconds N] [--model FILE] [--silero MODEL] [--threads N]"
-                                "\n                      [--interval-ms MS] [--window-ms MS] [--json]")
+                                "\n                      [--interval-ms MS] [--window-ms MS] [--decoder consensus|endpoint] [--json]")
         endif()
         add_cli_test(replay_no_input replay 2 "" "resonance [error] replay requires a WAV input path")
         add_cli_test(replay_invalid_window "replay;sample.wav;--window-ms;0" 2 ""
             "resonance [error] stream option is outside its supported numeric range")
+        add_cli_test(replay_invalid_decoder "replay;sample.wav;--decoder;unknown" 2 ""
+            "resonance [error] decoder must be consensus or endpoint")
     endif()
     add_cli_test(cli_help --help 0 "${usage}" "")
     add_cli_test(cli_default "" 0 "${usage}" "")

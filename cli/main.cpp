@@ -30,10 +30,10 @@ int main(int argc, char** argv) {
                      "       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]\n"
                      "                            [--threads N] [--output text|json] [--features backend|custom]\n"
                      "       resonance replay RECORDING.wav [--model FILE] [--silero MODEL] [--threads N]\n"
-                     "                        [--interval-ms MS] [--window-ms MS] [--json]\n";
+                     "                        [--interval-ms MS] [--window-ms MS] [--decoder consensus|endpoint] [--json]\n";
 #ifdef __APPLE__
         std::cout << "       resonance live [--seconds N] [--model FILE] [--silero MODEL] [--threads N]\n"
-                     "                      [--interval-ms MS] [--window-ms MS] [--json]\n";
+                     "                      [--interval-ms MS] [--window-ms MS] [--decoder consensus|endpoint] [--json]\n";
 #endif
 #else
         std::cout << '\n';
