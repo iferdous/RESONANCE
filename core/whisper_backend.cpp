@@ -164,6 +164,8 @@ SileroVad::SileroVad(const std::filesystem::path& model, VadTiming timing,
     }
     context_ = std::make_unique<Context>(handle.get());
     handle.release();
+    // Clear recurrent state before the first streaming frame.
+    reset();
 }
 
 SileroVad::~SileroVad() = default;
