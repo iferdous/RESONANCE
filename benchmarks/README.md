@@ -25,3 +25,7 @@ Run `ctest --preset baseline -V -R 'dsp_'` to reproduce the reference comparison
 ## Stage 5 voice activity
 
 The [Stage 5 report](../docs/stages/05-voice-activity-detection.md) links the recorded energy and Silero comparison. The harness generates temporary WAV fixtures and can export a waveform with both sets of detected regions.
+
+## Stage 6 paced inference
+
+`streaming.py` compares dispatch intervals using fresh processes and a supplied transcript for word error rate. It records input and model hashes, end-to-end process time, inference time, event counts, dropped frames, and peak queued audio. [Stage 6 setup and recorded trials](../docs/stages/06-streaming-inference.md)

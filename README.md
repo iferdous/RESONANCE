@@ -61,3 +61,13 @@ python3 scripts/install_model.py silero-v6.2.0
 ```
 
 The command returns speech regions in 16 kHz sample positions. [VAD verification and noise comparison](docs/stages/05-voice-activity-detection.md)
+
+## Stream a transcript
+
+```sh
+fixture=build/baseline/_deps/whisper_cpp-src/samples/jfk.wav
+./build/baseline/resonance replay "$fixture" --interval-ms 700 --json
+./build/baseline/resonance live --seconds 30 --silero models/ggml-silero-v6.2.0.bin
+```
+
+Replay delivers audio at its original pace. Live uses the default macOS microphone. Both emit partial and final transcripts, use energy VAD by default, and retain recent audio while the detector confirms the onset. `--silero` selects installed Silero weights. [Stage 6 verification and measurements](docs/stages/06-streaming-inference.md)
