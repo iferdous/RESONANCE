@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04]
+        os: [ubuntu-24.04]
         preset: [dev, release]
     runs-on: ${{ matrix.os }}
     steps:
@@ -22,6 +22,27 @@ jobs:
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }} --parallel
       - run: ctest --preset ${{ matrix.preset }}
+      - run: python3 -m compileall -q benchmarks
+
+  macos:
+    name: core (macos-15, dev and release)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: source
+        with:
+          persist-credentials: false
+      - name: Build and test Debug
+        run: |
+          cmake --preset dev
+          cmake --build --preset dev --parallel
+          ctest --preset dev
+      - name: Build and test Release
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        run: |
+          cmake --preset release
+          cmake --build --preset release --parallel
+          ctest --preset release
       - run: python3 -m compileall -q benchmarks
 
   baseline:
