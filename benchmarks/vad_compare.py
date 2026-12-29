@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 import wave
 
+from plot_vad import render_regions
+
 
 RATE = 16_000
 SEED = 19
@@ -70,6 +72,7 @@ def main():
     parser.add_argument("--silero", type=Path, default=Path("models/ggml-silero-v6.2.0.bin"))
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--check", action="store_true", help="apply smoke thresholds for the bundled speech fixture")
+    parser.add_argument("--plot-svg", type=Path, help="export the speech-in-noise waveform with both detectors")
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("--runs must be positive")
@@ -124,6 +127,13 @@ def main():
                 capture_output=True, text=True,
             )
             assert invalid.returncode == 4 and not invalid.stdout, invalid
+
+    if args.plot_svg:
+        args.plot_svg.write_text(render_regions(
+            mixed, RATE, reference,
+            results["energy"]["speech_in_noise"]["regions"],
+            results["silero"]["speech_in_noise"]["regions"],
+        ), encoding="utf-8")
 
     print(json.dumps({
         "environment": {"architecture": platform.machine(), "os": platform.system()},
