@@ -28,7 +28,7 @@ function(resonance_warnings target)
 endfunction()
 
 resonance_warnings(resonance_core)
-add_executable(resonance cli/main.cpp cli/capture.cpp cli/inspect.cpp)
+add_executable(resonance cli/main.cpp cli/capture.cpp cli/inspect.cpp cli/vad.cpp)
 target_compile_definitions(resonance PRIVATE RESONANCE_VERSION="${PROJECT_VERSION}")
 resonance_warnings(resonance)
 install(TARGETS resonance RUNTIME DESTINATION bin)
@@ -142,13 +142,16 @@ if(BUILD_TESTING)
             "resonance [error] capture duration must be 1–30 seconds")
     endif()
     string(APPEND usage "\n       resonance capture --replay RECORDING.wav [--json]"
-                        "\n       resonance inspect RECORDING.wav --spectrogram [--bands 80|128]")
+                        "\n       resonance inspect RECORDING.wav --spectrogram [--bands 80|128]"
+                        "\n       resonance vad RECORDING.wav")
     if(RESONANCE_WHISPER)
-        string(APPEND usage "\n       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]"
+        string(APPEND usage " [--silero MODEL]"
+                            "\n       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]"
                             "\n                            [--threads N] [--output text|json] [--features backend|custom]")
     endif()
     add_cli_test(cli_help --help 0 "${usage}" "")
     add_cli_test(cli_default "" 0 "${usage}" "")
+    add_cli_test(vad_no_input vad 2 "" "resonance [error] usage: resonance vad RECORDING.wav [--silero MODEL]")
     add_cli_test(cli_version --version 0 "Resonance ${PROJECT_VERSION}" "")
     add_cli_test(cli_invalid_command unknown 2 ""
         "resonance [error] unknown command or option. Run resonance --help.")
