@@ -1,6 +1,7 @@
-"""Compare fixed inference intervals on paced replay of one mono speech clip."""
+"""Compare inference intervals and transcript decoders on paced WAV replay."""
 
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import platform
@@ -27,10 +28,31 @@ def edit_count(reference, hypothesis):
     return previous[-1]
 
 
-def run(args, interval, duration, reference):
+def revision_rate(events):
+    previous = []
+    changes = opportunities = 0
+    for event in events:
+        if event["event"] == "final":
+            previous = []
+        elif event["event"] == "partial":
+            current = words(" ".join(segment["text"] for segment in event["segments"]))
+            if previous:
+                opportunities += 1
+                changes += current[:len(previous)] != previous
+            previous = current
+    return changes / opportunities if opportunities else None
+
+
+def excess_reference_word_rate(reference, recognized):
+    expected = Counter(reference)
+    extra = Counter(recognized) - expected
+    return sum(extra[word] for word in expected) / len(reference)
+
+
+def run(args, interval, decoder, duration, reference):
     command = [
         args.binary.resolve(), "replay", args.audio, "--model", args.model, "--threads", str(args.threads),
-        "--interval-ms", str(interval), "--json",
+        "--interval-ms", str(interval), "--window-ms", str(args.window_ms), "--decoder", decoder, "--json",
     ]
     if args.silero:
         command.extend(["--silero", args.silero])
@@ -45,11 +67,14 @@ def run(args, interval, duration, reference):
     transcript = " ".join(
         segment["text"] for event in events if event["event"] == "final" for segment in event["segments"]
     )
+    recognized = words(transcript)
     return {
         **summary,
         "wall_seconds": elapsed,
         "inference_real_time_factor": summary["total_inference_ms"] / (1_000 * duration),
-        "word_error_rate": edit_count(reference, words(transcript)) / len(reference),
+        "word_error_rate": edit_count(reference, recognized) / len(reference),
+        "excess_reference_word_rate": excess_reference_word_rate(reference, recognized),
+        "partial_revision_rate": revision_rate(events),
         "final_text": transcript,
     }
 
@@ -63,6 +88,8 @@ def main():
     parser.add_argument("--silero", type=Path)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--intervals", nargs="+", type=int, default=[700, 1200])
+    parser.add_argument("--window-ms", type=int, default=8000)
+    parser.add_argument("--decoders", nargs="+", choices=("endpoint", "consensus"), default=["endpoint"])
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -71,6 +98,8 @@ def main():
         parser.error("provide a nonempty reference and a positive trial count")
     if len(set(args.intervals)) != len(args.intervals) or any(not 300 <= ms <= 4000 for ms in args.intervals):
         parser.error("intervals must be distinct values between 300 and 4000 ms")
+    if not 600 <= args.window_ms <= 8000 or len(set(args.decoders)) != len(args.decoders):
+        parser.error("provide a window between 600 and 8000 ms and distinct decoders")
     with wave.open(str(args.audio), "rb") as wav:
         duration = wav.getnframes() / wav.getframerate()
         rate = wav.getframerate()
@@ -78,21 +107,23 @@ def main():
         parser.error("audio must contain samples")
 
     # Alternate configurations across rounds. A fresh process loads the model each time.
-    groups = {ms: [] for ms in args.intervals}
+    groups = {(ms, decoder): [] for ms in args.intervals for decoder in args.decoders}
     for _ in range(args.runs):
-        for interval, trials in groups.items():
-            trials.append(run(args, interval, duration, reference))
+        for (interval, decoder), trials in groups.items():
+            trials.append(run(args, interval, decoder, duration, reference))
     metrics = (
         "first_partial_ms", "last_finalization_ms", "wall_seconds", "total_inference_ms",
         "inference_real_time_factor", "inference_calls", "max_queued_source_frames", "word_error_rate",
+        "excess_reference_word_rate", "partial_revision_rate", "prompted_inference_calls", "early_final_events",
+        "mean_segment_finalization_ms", "total_reconciliation_ms",
     )
     comparisons = []
-    for interval, trials in groups.items():
+    for (interval, decoder), trials in groups.items():
         medians = {}
         for key in metrics:
             values = [trial[key] for trial in trials if trial[key] is not None]
             medians[key] = statistics.median(values) if values else None
-        comparisons.append({"interval_ms": interval, "medians": medians, "trials": trials})
+        comparisons.append({"interval_ms": interval, "decoder": decoder, "medians": medians, "trials": trials})
 
     report = {
         "environment": {
@@ -107,6 +138,7 @@ def main():
         "vad": "silero" if args.silero else "energy",
         "silero_model_sha256": digest(args.silero) if args.silero else None,
         "threads": args.threads,
+        "partial_window_ms": args.window_ms,
         "reference": " ".join(reference),
         "comparisons": comparisons,
     }
