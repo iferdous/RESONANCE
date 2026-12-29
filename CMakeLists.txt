@@ -50,7 +50,7 @@ if(RESONANCE_WHISPER)
     resonance_warnings(resonance_inference)
     target_link_libraries(resonance PRIVATE resonance_inference)
     target_compile_definitions(resonance PRIVATE RESONANCE_HAS_WHISPER)
-    target_sources(resonance PRIVATE cli/transcribe.cpp)
+    target_sources(resonance PRIVATE cli/transcribe.cpp cli/stream.cpp)
 else()
     target_link_libraries(resonance PRIVATE resonance_core)
 endif()
@@ -159,7 +159,16 @@ if(BUILD_TESTING)
     if(RESONANCE_WHISPER)
         string(APPEND usage " [--silero MODEL]"
                             "\n       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]"
-                            "\n                            [--threads N] [--output text|json] [--features backend|custom]")
+                            "\n                            [--threads N] [--output text|json] [--features backend|custom]"
+                            "\n       resonance replay RECORDING.wav [--model FILE] [--silero MODEL] [--threads N]"
+                            "\n                        [--interval-ms MS] [--window-ms MS] [--json]")
+        if(APPLE)
+            string(APPEND usage "\n       resonance live [--seconds N] [--model FILE] [--silero MODEL] [--threads N]"
+                                "\n                      [--interval-ms MS] [--window-ms MS] [--json]")
+        endif()
+        add_cli_test(replay_no_input replay 2 "" "resonance [error] replay requires a WAV input path")
+        add_cli_test(replay_invalid_window "replay;sample.wav;--window-ms;0" 2 ""
+            "resonance [error] stream option is outside its supported numeric range")
     endif()
     add_cli_test(cli_help --help 0 "${usage}" "")
     add_cli_test(cli_default "" 0 "${usage}" "")

@@ -1,4 +1,5 @@
 #include "transcribe.hpp"
+#include "json.hpp"
 #include "resonance/dsp.hpp"
 #include "resonance/runtime.hpp"
 #include "resonance/wav.hpp"
@@ -35,22 +36,6 @@ std::optional<std::uint64_t> peak_rss_bytes() {
 
 double seconds(Clock::duration duration) {
     return std::chrono::duration<double>(duration).count();
-}
-
-void json_string(std::ostream& output, std::string_view text) {
-    constexpr std::string_view hex = "0123456789abcdef";
-    output << '"';
-    for (char character : text) {
-        const auto byte = static_cast<unsigned char>(character);
-        if (character == '"' || character == '\\') {
-            output << '\\' << character;
-        } else if (byte < 0x20) {
-            output << "\\u00" << hex[byte >> 4] << hex[byte & 0xF];
-        } else {
-            output << character;
-        }
-    }
-    output << '"';
 }
 
 TranscriptionConfig parse_options(std::span<char*> options) {

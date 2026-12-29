@@ -7,6 +7,7 @@
 #include "inspect.hpp"
 #include "vad.hpp"
 #ifdef RESONANCE_HAS_WHISPER
+#include "stream.hpp"
 #include "transcribe.hpp"
 #endif
 
@@ -27,7 +28,13 @@ int main(int argc, char** argv) {
 #ifdef RESONANCE_HAS_WHISPER
         std::cout << " [--silero MODEL]\n"
                      "       resonance transcribe RECORDING.wav [--model NAME_OR_PATH]\n"
-                     "                            [--threads N] [--output text|json] [--features backend|custom]\n";
+                     "                            [--threads N] [--output text|json] [--features backend|custom]\n"
+                     "       resonance replay RECORDING.wav [--model FILE] [--silero MODEL] [--threads N]\n"
+                     "                        [--interval-ms MS] [--window-ms MS] [--json]\n";
+#ifdef __APPLE__
+        std::cout << "       resonance live [--seconds N] [--model FILE] [--silero MODEL] [--threads N]\n"
+                     "                      [--interval-ms MS] [--window-ms MS] [--json]\n";
+#endif
 #else
         std::cout << '\n';
 #endif
@@ -48,6 +55,9 @@ int main(int argc, char** argv) {
 #ifdef RESONANCE_HAS_WHISPER
         if (command == "transcribe") {
             return transcribe(args);
+        }
+        if (command == "replay" || command == "live") {
+            return stream(args, command == "replay");
         }
 #endif
         throw resonance::Error(resonance::ErrorCode::usage,
