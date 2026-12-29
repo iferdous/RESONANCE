@@ -1,5 +1,6 @@
 #include "resonance/whisper_backend.hpp"
 #include "resonance/dsp.hpp"
+#include "resonance/vad.hpp"
 
 #include <whisper.h>
 
@@ -138,6 +139,54 @@ int WhisperBackend::weight_format() const {
 
 const char* WhisperBackend::version() const noexcept {
     return whisper_version();
+}
+
+struct SileroVad::Context {
+    explicit Context(whisper_vad_context* handle) : value(handle) {}
+    ~Context() { whisper_vad_free(value); }
+    whisper_vad_context* value;
+};
+
+SileroVad::SileroVad(const std::filesystem::path& model, VadTiming timing,
+                     float onset_probability, float release_probability)
+    : gate_(timing), onset_(onset_probability), release_(release_probability) {
+    if (!(release_ > 0 && release_ < onset_ && onset_ < 1)) {
+        throw Error(ErrorCode::usage, "Silero requires release < onset probabilities within (0, 1)");
+    }
+    initialize_logging();
+    auto params = whisper_vad_default_context_params();
+    params.use_gpu = false;
+    params.n_threads = 1;
+    auto handle = std::unique_ptr<whisper_vad_context, decltype(&whisper_vad_free)>(
+        whisper_vad_init_from_file_with_params(model.string().c_str(), params), whisper_vad_free);
+    if (!handle) {
+        throw Error(ErrorCode::model, "could not load the Silero VAD model");
+    }
+    context_ = std::make_unique<Context>(handle.get());
+    handle.release();
+}
+
+SileroVad::~SileroVad() = default;
+
+SpeechDecision SileroVad::observe(std::span<const float> mono_frame, AudioFrame start) {
+    if (mono_frame.size() != vad_frame_size) {
+        throw Error(ErrorCode::audio, "VAD requires 512 samples per frame");
+    }
+    if (!whisper_vad_detect_speech_no_reset(context_->value, mono_frame.data(),
+                                           static_cast<int>(mono_frame.size())) ||
+        whisper_vad_n_probs(context_->value) != 1) {
+        throw Error(ErrorCode::inference, "Silero VAD failed to produce a frame probability");
+    }
+    const float probability = whisper_vad_probs(context_->value)[0];
+    if (!(probability >= 0 && probability <= 1)) {
+        throw Error(ErrorCode::inference, "Silero VAD produced an invalid probability");
+    }
+    return gate_.update(probability >= onset_, probability >= release_, start);
+}
+
+void SileroVad::reset() noexcept {
+    whisper_vad_reset_state(context_->value);
+    gate_.reset();
 }
 
 } // namespace resonance

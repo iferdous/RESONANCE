@@ -5,6 +5,7 @@ include(CTest)
 find_package(Threads REQUIRED)
 option(RESONANCE_WHISPER "Build the local whisper.cpp inference backend" OFF)
 set(RESONANCE_TEST_MODEL "" CACHE FILEPATH "Optional tiny.en or base.en weights for the inference smoke test")
+set(RESONANCE_TEST_VAD_MODEL "" CACHE FILEPATH "Optional Silero weights for the VAD integration tests")
 
 add_library(resonance_core STATIC
     core/runtime.cpp
@@ -110,6 +111,18 @@ if(BUILD_TESTING)
             "${RESONANCE_TEST_MODEL}"
             --custom)
         set_tests_properties(offline_transcription custom_features_transcription PROPERTIES TIMEOUT 120)
+    endif()
+
+    if(RESONANCE_WHISPER AND RESONANCE_TEST_VAD_MODEL)
+        if(NOT EXISTS "${RESONANCE_TEST_VAD_MODEL}")
+            message(FATAL_ERROR "RESONANCE_TEST_VAD_MODEL must point to installed Silero weights")
+        endif()
+        add_executable(silero_vad_test tests/silero_vad_test.cpp)
+        target_link_libraries(silero_vad_test PRIVATE resonance_inference)
+        resonance_warnings(silero_vad_test)
+        add_test(NAME vad_silero_state COMMAND silero_vad_test
+            "${whisper_cpp_SOURCE_DIR}/samples/jfk.wav" "${RESONANCE_TEST_VAD_MODEL}")
+        set_tests_properties(vad_silero_state PROPERTIES TIMEOUT 30)
     endif()
 
     function(add_cli_test name argument exit_code output error)

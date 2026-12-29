@@ -46,7 +46,9 @@ def main():
         if destination.exists() and sha256(destination) == expected:
             print(destination)
             return
-        url = f"{manifest['repository']}/resolve/{manifest['revision']}/{model['file']}"
+        repository = model.get("repository", manifest["repository"])
+        revision = model.get("revision", manifest["revision"])
+        url = f"{repository}/resolve/{revision}/{model['file']}"
         with tempfile.NamedTemporaryFile(dir=MODEL_DIR, suffix=".part", delete=False) as output:
             temporary = Path(output.name)
         try:

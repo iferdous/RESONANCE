@@ -2,6 +2,9 @@
 
 #include "resonance/pipeline.hpp"
 
+#include <filesystem>
+#include <memory>
+
 namespace resonance {
 
 inline constexpr std::size_t vad_frame_size = 512;
@@ -35,6 +38,22 @@ private:
     SpeechGate gate_;
     float minimum_rms_;
     float noise_rms_{0.0015F};
+};
+
+class SileroVad final : public VoiceActivityDetector {
+public:
+    explicit SileroVad(const std::filesystem::path& model, VadTiming timing = {},
+                       float onset_probability = 0.55F, float release_probability = 0.35F);
+    ~SileroVad() override;
+    SpeechDecision observe(std::span<const float> mono_frame, AudioFrame start) override;
+    void reset() noexcept override;
+
+private:
+    struct Context;
+    std::unique_ptr<Context> context_;
+    SpeechGate gate_;
+    float onset_;
+    float release_;
 };
 
 } // namespace resonance
